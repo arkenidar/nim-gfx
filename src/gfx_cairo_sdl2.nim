@@ -315,3 +315,11 @@ proc displaySize*(): (int, int) =
 
 proc ticks*(): int =
   sdl2Ticks()
+
+proc savePng*(r: Renderer; path: string) =
+  ## Write the current cairo frame (the software surface that gets blitted) to
+  ## a PNG file. Useful for headless/parity tests (--shot).
+  let o = toR(r)
+  if o != nil and o.surface != nil:
+    cairo_surface_flush(o.surface)
+    discard cairo_surface_write_to_png(o.surface, path.cstring)
