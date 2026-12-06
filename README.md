@@ -129,6 +129,16 @@ backend has a font to find; on real Windows this isn't needed.
 
 On Termux: `./scripts/termux-setup.sh`, then `./scripts/build-all.sh`.
 
+## Tests
+
+```sh
+./scripts/test.sh   # headless: build + smoke-run examples + text-render pixel check
+```
+
+Runs headless (`SDL_VIDEODRIVER=dummy`): builds + smoke-runs `hello` and
+`textdemo` (`--smoke`), then renders text + shapes to a PNG and asserts that real
+glyphs rasterized (`tests/text_render.nim` + a Pillow pixel check).
+
 ## Windows (MSYS2 MinGW64)
 
 On Windows, the easiest native build is via MSYS2's **MinGW64** environment.
