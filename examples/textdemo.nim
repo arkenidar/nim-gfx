@@ -78,7 +78,7 @@ proc main() =
     drawText(ren, 20, 20, msg, white(), 18)
     drawText(ren, 20, 46, "responsive canvas, letterboxed (F = fullscreen)", rgb(150, 200, 150), 14)
     drawTextWrapped(ren, 20, layout.logH - 80, layout.logW - 40,
-      "Pango text: single line and wrapped paragraph, rendered crisp at the window native resolution.",
+      "HarfBuzz+FreeType text: single line and wrapped paragraph, rendered crisp at the window native resolution.",
       rgb(210, 220, 255), 15)
     present(ren)
     if smoke:

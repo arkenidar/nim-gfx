@@ -8,7 +8,7 @@ command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 || {
   exit 1
 }
 
-# Windows SDL2/Cairo/Pango libs (override if your MSYS2 lives elsewhere).
+# Windows SDL2/Cairo/HarfBuzz/FreeType libs (override if your MSYS2 lives elsewhere).
 : "${MSYS2_MINGW_LIB:=/mnt/windows/msys64/mingw64/lib}"
 if [ ! -d "$MSYS2_MINGW_LIB" ]; then
   echo "error: $MSYS2_MINGW_LIB not found; set MSYS2_MINGW_LIB to your MSYS2 mingw64/lib dir" >&2
@@ -19,12 +19,12 @@ fi
 # MSYS2's mingw runtime (which ABI-clashes with the host cross-toolchain).
 WINLIB="$(mktemp -d)"
 trap 'rm -rf "$WINLIB"' EXIT
-for lib in libSDL2.dll.a libcairo.dll.a libpangocairo-1.0.dll.a \
-           libpango-1.0.dll.a libgobject-2.0.dll.a libglib-2.0.dll.a; do
+for lib in libSDL2.dll.a libcairo.dll.a libharfbuzz-0.dll.a \
+           libfreetype.dll.a; do
   cp "$MSYS2_MINGW_LIB/$lib" "$WINLIB/" || {
     echo "error: missing $MSYS2_MINGW_LIB/$lib" >&2
     echo "  in the MSYS2 MinGW64 shell, install it with:" >&2
-    echo "    pacman -S mingw-w64-x86_64-SDL2 mingw-w64-x86_64-cairo mingw-w64-x86_64-pango" >&2
+    echo "    pacman -S mingw-w64-x86_64-SDL2 mingw-w64-x86_64-cairo mingw-w64-x86_64-harfbuzz mingw-w64-x86_64-freetype" >&2
     exit 1
   }
 done

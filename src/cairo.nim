@@ -44,3 +44,16 @@ proc cairo_surface_write_to_png*(surface: ptr cairo_surface_t; filename: cstring
 {.passL: "-lcairo".}
 
 
+
+# --- FreeType font face + glyph API (text, no Pango) ---
+type
+  cairo_font_face_t* = object
+  cairo_glyph_t* {.bycopy.} = object
+    index*: culong
+    x*, y*: cdouble
+
+proc cairo_ft_font_face_create_for_ft_face*(face: pointer; loadFlags: cint): ptr cairo_font_face_t {.importc, cdecl.}
+proc cairo_set_font_face*(cr: ptr cairo_t; fontFace: ptr cairo_font_face_t) {.importc, cdecl.}
+proc cairo_set_font_size*(cr: ptr cairo_t; size: cdouble) {.importc, cdecl.}
+proc cairo_show_glyphs*(cr: ptr cairo_t; glyphs: ptr cairo_glyph_t; numGlyphs: cint) {.importc, cdecl.}
+proc cairo_font_face_destroy*(fontFace: ptr cairo_font_face_t) {.importc, cdecl.}

@@ -1,7 +1,7 @@
 # nim-gfx
 
 A small graphics facade for Nim: a window + renderer, colors, drawing
-primitives, and input events — on top of raw SDL2/Cairo/Pango FFI bindings (no
+primitives, and input events — on top of raw SDL2/Cairo/HarfBuzz/FreeType FFI bindings (no
 third-party bindings package).
 
 This is the foundation layer for a Nim GUI / game stack: higher-level layers
@@ -24,9 +24,9 @@ src/
 
 | Area | Status |
 |---|---|
-| Single backend (SDL2 + Cairo + Pango), no flags | done |
+| Single backend (SDL2 + Cairo + HarfBuzz + FreeType), no flags | done |
 | Input: key / mouse / text / wheel / touch(finger) / resize + clip rect | done |
-| Text: `drawText` / `drawTextWrapped` / `textSize` (via Pango) | done |
+| Text: `drawText` / `drawTextWrapped` / `textSize` (HarfBuzz + FreeType) | done |
 | Fixed logical canvas + letterbox (rememe's model; draw + input consistent) | done |
 | Window controls: `maximize` / `setFullscreen` / `windowSize` | done |
 | `ui/events`: shape hit-testing | done |
@@ -39,7 +39,7 @@ three most useful recipes.
 ## Backend
 
 One backend, no compile-time flags: **SDL2** (window + input) + **Cairo**
-(drawing) + **Pango** (text).
+(drawing) + **HarfBuzz** (shape) + **FreeType** (raster).
 
 Coordinates are logical after `setLogicalSize` — a fixed canvas, letterboxed
 into the window (rememe's model: one canvas, one mapping, no modes). Without it
@@ -49,10 +49,11 @@ For a responsive layout, re-call `setLogicalSize` from the `evResize` handler
 with a canvas matching the new window orientation (e.g. portrait 480x640 vs
 landscape 640x480) and re-layout your content — see the examples.
 
-Text renders through Pango pinned to its **FreeType/fontconfig** backend — not
-Windows' win32/DirectWrite backend, which scrambles glyphs when rasterizing onto
-a Cairo *image* surface (our blit path). This also keeps glyphs pixel-identical
-across Linux, Windows, and Wine.
+Text is shaped with **HarfBuzz** and rasterized with **Cairo** (via **FreeType**).
+Fonts are loaded *by file* — no fontconfig, no GLib — so the stack is all-C and
+WASM-ready. The default font is DejaVu Sans
+(`/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf`); the `family` argument is
+currently ignored (point `DEFAULT_FONT` in `gfx_cairo_sdl2.nim` elsewhere).
 
 ## API
 
@@ -92,7 +93,7 @@ proc setClipRect(r: Renderer, x, y, w, h: float)
 proc resetClip(r: Renderer)
 proc present(r: Renderer)
 
-# text (Pango)
+# text (HarfBuzz + FreeType)
 proc drawText(r, x, y, text, c, size = 12.0, family = "sans")
 proc drawTextWrapped(r, x, y, width, text, c, size, family)
 proc textSize(r, text, size, family): (int, int)
@@ -105,7 +106,7 @@ proc pollEvent(): Option[Event]
 ## Build & run
 
 ```sh
-# requires SDL2 + libcairo + Pango; Nim >= 2.0
+# requires SDL2 + libcairo + harfbuzz + freetype; Nim >= 2.0
 nim c -r examples/hello.nim
 ```
 
@@ -138,7 +139,8 @@ depend on `msys-2.0.dll`:
 # in the MSYS2 MinGW64 shell
 pacman -S mingw-w64-x86_64-SDL2           # SDL2
 pacman -S mingw-w64-x86_64-cairo          # Cairo
-pacman -S mingw-w64-x86_64-pango          # Pango (text)
+pacman -S mingw-w64-x86_64-harfbuzz       # HarfBuzz (text shaping)
+pacman -S mingw-w64-x86_64-freetype      # FreeType (glyph raster)
 
 nim c -r examples/hello.nim
 ```
@@ -156,15 +158,14 @@ DLLs beside it:
 ```sh
 ldd examples/hello.exe
 # typical: libcairo-2.dll, libpixman-1-0.dll, libpng16-16.dll, zlib1.dll,
-#          libpango-1.0-0.dll, libpangocairo-1.0-0.dll, libfreetype-6.dll,
-#          libfontconfig-1.dll, libexpat-1.dll, ...
+#          libharfbuzz-0.dll, libfreetype-6.dll, ...
 ```
 
 ### Cross-compiling from Linux (to test under Wine)
 
 With `gcc-mingw-w64-x86-64` installed you can build Windows `.exe` files and run
 them under Wine. Put the needed *import* libs in a neutral `-L` dir so they
-don't clash with the host mingw runtime (add Pango's for `textdemo`):
+don't clash with the host mingw runtime (add HarfBuzz/FreeType's for `textdemo`):
 
 ```sh
 mkdir -p /tmp/winlib && cp <msys64>/mingw64/lib/libSDL2.dll.a <msys64>/mingw64/lib/libcairo.dll.a /tmp/winlib/
@@ -180,7 +181,7 @@ WINEPATH=<msys64>/mingw64/bin wine hello.exe --smoke
 `DISPLAY=:0`):
 
 ```sh
-./scripts/termux-setup.sh        # nim, sdl2, libcairo, pango, ttf-dejavu, openbox
+./scripts/termux-setup.sh        # nim, sdl2, libcairo, harfbuzz, freetype, ttf-dejavu, openbox
 git clone https://github.com/arkenidar/nim-gfx && cd nim-gfx
 nim c -r examples/textdemo.nim
 ```
@@ -204,7 +205,8 @@ src/
   sdl2.nim           # raw SDL2 FFI + window/input helpers
   sdl2_events.nim    # SDL2 -> gfx event translation
   cairo.nim          # raw Cairo FFI subset
-  pango.nim          # raw Pango FFI subset
+  harfbuzz.nim       # raw HarfBuzz FFI subset (text shaping)
+  freetype.nim       # raw FreeType FFI subset (glyph raster)
 examples/
   hello.nim          # smoke test
   textdemo.nim       # text + picking demo

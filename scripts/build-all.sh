@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Build all examples into bin/ (single backend: SDL2 + Cairo + Pango).
+# Build all examples into bin/ (single backend: SDL2 + Cairo + HarfBuzz + FreeType).
 # Works on Linux and Termux — just needs `nim` and the native libs.
 set -e
 cd "$(dirname "$0")/.."

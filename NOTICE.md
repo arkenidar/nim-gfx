@@ -14,18 +14,12 @@ Prefer dynamic linking (the shared library) to keep this project's MIT terms
 clean; static linking carries LGPL relinking obligations.
 https://gitlab.freedesktop.org/cairo/cairo
 
-## Pango
+## HarfBuzz
 
-Pango text layout library — **LGPL-2.1-or-later**.
-Prefer dynamic linking (the shared library) to keep this project's MIT terms clean.
-https://gitlab.gnome.org/GNOME/pango
+HarfBuzz text shaping engine — **MIT** (with parts under other permissive terms).
+https://github.com/harfbuzz/harfbuzz
 
-## FreeType (transitive, via Cairo/Pango)
+## FreeType
 
-The FreeType Project — **FTL** (FreeType License).
+The FreeType Project — **FTL** (FreeType License) or **GPL-2.0-or-later**.
 https://freetype.org
-
-## fontconfig (transitive, via Pango)
-
-fontconfig — **MIT-style** license.
-https://gitlab.freedesktop.org/fontconfig/fontconfig

@@ -2,7 +2,7 @@
 #
 # This is the ONLY module other packages should import. It is a small graphics
 # facade: colors, a window + renderer, drawing primitives, and input events —
-# one backend: SDL2 (window/input) + Cairo (drawing) + Pango (text). No
+# one backend: SDL2 (window/input) + Cairo (drawing) + HarfBuzz/FreeType (text). No
 # compile-time backend flags.
 #
 # Coordinates are logical after setLogicalSize (fixed canvas, letterboxed).

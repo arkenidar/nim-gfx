@@ -6,7 +6,9 @@
 
 import ./sdl2
 import ./cairo
-import ./pango
+import ./harfbuzz
+import ./freetype
+import std/strutils
 include sdl2_events  # pollEvent*, toKey, toButton
 
 const PI = 3.14159265358979323846
@@ -19,7 +21,6 @@ type
     texture: ptr SDL_Texture
     surface: ptr cairo_surface_t
     cr: ptr cairo_t
-    layout: ptr PangoLayout
     window: ptr SDL_Window
     width, height: int
 
@@ -53,9 +54,6 @@ proc openWindow*(title: string; w, h: int): (Window, Renderer) =
   obj.surface = surface
   obj.cr = cr
   obj.window = win
-  useFreeTypeFonts()  # the win32/DirectWrite backend garbles glyphs on image surfaces
-  obj.layout = pango_cairo_create_layout(cr)
-  pango_cairo_context_set_resolution(pango_layout_get_context(obj.layout), 72.0)
   obj.width = w
   obj.height = h
   gWinW = w; gWinH = h
@@ -64,7 +62,6 @@ proc openWindow*(title: string; w, h: int): (Window, Renderer) =
 proc close*(w: Window; r: Renderer) =
   let o = toR(r)
   if o != nil:
-    if o.layout != nil: g_object_unref(cast[pointer](o.layout))
     if o.cr != nil: cairo_destroy(o.cr)
     if o.surface != nil: cairo_surface_destroy(o.surface)
     if o.texture != nil: SDL_DestroyTexture(o.texture)
@@ -237,9 +234,6 @@ proc present*(r: Renderer) =
       SDL_TEXTUREACCESS_STREAMING, ww, wh)
     o.surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, ww, wh)
     o.cr = cairo_create(o.surface)
-    if o.layout != nil: g_object_unref(cast[pointer](o.layout))
-    o.layout = pango_cairo_create_layout(o.cr)
-    pango_cairo_context_set_resolution(pango_layout_get_context(o.layout), 72.0)
     o.width = int(ww); o.height = int(wh)
     gWinW = int(ww); gWinH = int(wh)
   cairo_surface_flush(o.surface)
@@ -257,41 +251,99 @@ proc setClipRect*(r: Renderer; x, y, w, h: float) =
 proc resetClip*(r: Renderer) =
   cairo_reset_clip(toR(r).cr)
 
-proc setFont(layout: ptr PangoLayout; size: float; family: string) =
-  let desc = pango_font_description_new()
-  pango_font_description_set_family(desc, family.cstring)
-  pango_font_description_set_size(desc, cint(size * float(PANGO_SCALE)))
-  pango_layout_set_font_description(layout, desc)
-  pango_font_description_free(desc)
+# ---- text (HarfBuzz shaping + Cairo/FreeType rasterization — no Pango) ----
+const
+  DEFAULT_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+  HB_SCALE = 1024  # subpixel precision: 1em = size * HB_SCALE units
+
+var
+  gFtLib: pointer
+  gFtFace: pointer
+  gHbFont: ptr hb_font_t
+  gFontFace: ptr cairo_font_face_t
+  gFontInited = false
+
+proc ensureFont() =
+  if gFontInited: return
+  gFontInited = true
+  if FT_Init_FreeType(addr gFtLib) != 0:
+    raise newException(IOError, "FT_Init_FreeType failed")
+  if FT_New_Face(gFtLib, DEFAULT_FONT, 0, addr gFtFace) != 0:
+    raise newException(IOError, "FT_New_Face failed: " & DEFAULT_FONT)
+  let blob = hb_blob_create_from_file(DEFAULT_FONT)
+  if blob.isNil:
+    raise newException(IOError, "hb_blob_create_from_file failed: " & DEFAULT_FONT)
+  let face = hb_face_create(blob, 0)
+  gHbFont = hb_font_create(face)
+  hb_ot_font_set_funcs(gHbFont)
+  gFontFace = cairo_ft_font_face_create_for_ft_face(gFtFace, 0)
+  hb_face_destroy(face)
+  hb_blob_destroy(blob)
+
+proc setHbScale(size: float) =
+  hb_font_set_scale(gHbFont, cint(size * float(HB_SCALE)), cint(size * float(HB_SCALE)))
 
 proc drawText*(r: Renderer; x, y: float; text: string; c: Color; size: float = 12.0; family: string = "sans") =
   let cr = toR(r).cr
-  let layout = toR(r).layout
+  ensureFont()
   setSource(r, c)
-  setFont(layout, size, family)
-  pango_layout_set_width(layout, -1)
-  pango_layout_set_text(layout, text.cstring, -1)
-  cairo_move_to(cr, x, y)
-  pango_cairo_show_layout(cr, layout)
-
-proc drawTextWrapped*(r: Renderer; x, y, width: float; text: string; c: Color; size: float = 12.0; family: string = "sans") =
-  let cr = toR(r).cr
-  let layout = toR(r).layout
-  setSource(r, c)
-  setFont(layout, size, family)
-  pango_layout_set_width(layout, cint(width * float(PANGO_SCALE)))
-  pango_layout_set_text(layout, text.cstring, -1)
-  cairo_move_to(cr, x, y)
-  pango_cairo_show_layout(cr, layout)
+  cairo_set_font_face(cr, gFontFace)
+  cairo_set_font_size(cr, size)
+  setHbScale(size)
+  let buf = hb_buffer_create()
+  hb_buffer_add_utf8(buf, text.cstring, -1, 0, -1)
+  hb_buffer_guess_segment_properties(buf)
+  hb_shape(gHbFont, buf, nil, 0)
+  var count: cuint
+  let positions = hb_buffer_get_glyph_positions(buf, addr count)
+  let infos = hb_buffer_get_glyph_infos(buf, addr count)
+  var ext: hb_font_extents_t
+  hb_font_get_h_extents(gHbFont, addr ext)
+  let asc = float(ext.ascender) / float(HB_SCALE)
+  var glyphs = newSeq[cairo_glyph_t](count.int)
+  var penX = 0.0
+  for i in 0 ..< count.int:
+    glyphs[i].index = culong(infos[i].codepoint)
+    glyphs[i].x = x + penX + float(positions[i].xOffset) / float(HB_SCALE)
+    glyphs[i].y = y + asc + float(positions[i].yOffset) / float(HB_SCALE)
+    penX += float(positions[i].xAdvance) / float(HB_SCALE)
+  if count > 0:
+    cairo_show_glyphs(cr, addr glyphs[0], count.cint)
+  hb_buffer_destroy(buf)
 
 proc textSize*(r: Renderer; text: string; size: float = 12.0; family: string = "sans"): (int, int) =
-  let layout = toR(r).layout
-  setFont(layout, size, family)
-  pango_layout_set_width(layout, -1)
-  pango_layout_set_text(layout, text.cstring, -1)
-  var w, h: cint
-  pango_layout_get_pixel_size(layout, addr w, addr h)
-  (int(w), int(h))
+  ensureFont()
+  setHbScale(size)
+  let buf = hb_buffer_create()
+  hb_buffer_add_utf8(buf, text.cstring, -1, 0, -1)
+  hb_buffer_guess_segment_properties(buf)
+  hb_shape(gHbFont, buf, nil, 0)
+  var count: cuint
+  let positions = hb_buffer_get_glyph_positions(buf, addr count)
+  var w = 0.0
+  for i in 0 ..< count.int:
+    w += float(positions[i].xAdvance) / float(HB_SCALE)
+  var ext: hb_font_extents_t
+  hb_font_get_h_extents(gHbFont, addr ext)
+  let h = float(ext.ascender - ext.descender) / float(HB_SCALE)
+  hb_buffer_destroy(buf)
+  (int(w + 0.5), int(h + 0.5))
+
+proc drawTextWrapped*(r: Renderer; x, y, width: float; text: string; c: Color; size: float = 12.0; family: string = "sans") =
+  let lh = float(textSize(r, " ", size, family)[1]) * 1.2
+  let words = text.splitWhitespace()
+  var lines: seq[string] = @[]
+  var cur = ""
+  for word in words:
+    let cand = if cur.len > 0: cur & " " & word else: word
+    if cur.len == 0 or float(textSize(r, cand, size, family)[0]) <= width:
+      cur = cand
+    else:
+      lines.add(cur); cur = word
+  if cur.len > 0: lines.add(cur)
+  if lines.len == 0: lines.add("")
+  for i in 0 ..< lines.len:
+    drawText(r, x, y + float(i) * lh, lines[i], c, size, family)
 
 proc windowSize*(w: Window): (int, int) =
   var ww, wh: cint
