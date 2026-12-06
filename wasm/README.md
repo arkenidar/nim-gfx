@@ -1,29 +1,50 @@
 # WASM target (nim-gfx, lower-level-first)
 
-Status: **Milestone A done** — the `nim -> C -> Emscripten -> WASM` pipeline works
-end-to-end (`node hello.js` prints `hello from wasm via nim`).
+Status:
+- **Milestone A done** — `nim -> C -> Emscripten -> WASM` pipeline works (`node`).
+- **Milestone B done** — SDL2 shell compiles/links/runs in WASM and renders a frame
+  to the browser `<canvas>` (verified via headless Chromium: the 320x240 canvas
+  fills with the SDL2 clear colour, 76800 px).
 
-Next (in order): SDL2 shell in WASM (`-s USE_SDL=2`) -> Cairo (shapes) ->
-HarfBuzz + FreeType (text) -> the full `gfx` facade in WASM.
+Next: Cairo (shapes) -> HarfBuzz + FreeType (text) -> the full `gfx` facade in WASM.
 
 ## Recipe (Nim 2.x)
 
-Nim 2.x removed the old `--os:emscripten` target. The working invocation is:
+Nim 2.x removed `--os:emscripten`; the working invocation is:
 
-```sh
-nim c --os:standalone --cpu:wasm32 -d:emscripten --threads:off -o:hello.js hello.nim
-```
+    nim c --os:standalone --cpu:wasm32 -d:emscripten --threads:off -o:foo.js foo.nim
 
-- `--os:standalone` requires a `panicoverride.nim` in the project dir (defines
-  `proc panic(msg)` and `proc rawoutput(msg)`).
+- `--os:standalone` requires `panicoverride.nim` in the project dir (defines
+  `proc panic` / `proc rawoutput`).
 - `--threads:off` is required: with threads on, `lib/system/arc.nim` references an
   undefined `emulatedThreadVars` const on this path (Nim 2.4.2).
-- `-d:emscripten` activates the `emcc` toolchain (see `config/nim.cfg`
-  `@if emscripten:` — it maps `cc=clang`, `clang.exe=emcc`).
+- `-d:emscripten` activates the `emcc` toolchain (`config/nim.cfg` `@if emscripten`).
 
-## Run
+SDL2 comes from Emscripten's port, not `-lSDL2`:
 
-```sh
-./build.sh        # builds + runs under node
-node hello.js     # prints "hello from wasm via nim"
-```
+    {.passC: "-sUSE_SDL=2".}
+    {.passL: "-sUSE_SDL=2".}
+
+Use `SDL_RENDERER_SOFTWARE` (0x1) for headless / 2D-canvas rendering (no WebGL).
+
+## One-time Emscripten setup (Debian/Ubuntu package)
+
+The distro `emscripten` package ships with `FROZEN_CACHE = True` and a root-owned
+cache, which blocks port fetching (SDL2). Fix once:
+
+    sudo chmod -R a+rwX /usr/share/emscripten/cache
+    sudo sed -i 's/FROZEN_CACHE = True/FROZEN_CACHE = False/' /usr/share/emscripten/.emscripten
+
+## Run in the browser
+
+The `.wasm` must be served over HTTP (not `file://`):
+
+    cd wasm
+    python3 -m http.server 8137   # then open http://localhost:8137/sdl2_test.html
+
+Headless screenshot check:
+
+    python3 -m http.server 8137 & sleep 1
+    chromium --headless --hide-scrollbars --virtual-time-budget=6000 \
+      --run-all-compositor-stages-before-draw \
+      --screenshot=/tmp/shot.png http://localhost:8137/sdl2_test.html
