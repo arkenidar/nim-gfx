@@ -2,3 +2,6 @@ wasm/*.js
 wasm/*.wasm
 wasm/*.ttf
 wasm/*.data
+examples/hello
+examples/textdemo
+tests/text_render
