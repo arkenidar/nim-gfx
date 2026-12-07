@@ -42,7 +42,7 @@ proc hb_face_create*(blob: ptr hb_blob_t; index: cuint): ptr hb_face_t {.importc
 proc hb_font_create*(face: ptr hb_face_t): ptr hb_font_t {.importc, cdecl.}
 proc hb_ot_font_set_funcs*(font: ptr hb_font_t) {.importc, cdecl.}
 proc hb_font_set_scale*(font: ptr hb_font_t; xScale, yScale: cint) {.importc, cdecl.}
-proc hb_font_get_h_extents*(font: ptr hb_font_t; metrics: ptr hb_font_extents_t) {.importc, cdecl.}
+proc hb_font_get_h_extents*(font: ptr hb_font_t; metrics: ptr hb_font_extents_t): cint {.importc, cdecl.}
 proc hb_buffer_create*(): ptr hb_buffer_t {.importc, cdecl.}
 proc hb_buffer_add_utf8*(buf: ptr hb_buffer_t; text: cstring; textLen: cint; itemOffset: cuint; itemLen: cint) {.importc, cdecl.}
 proc hb_buffer_guess_segment_properties*(buf: ptr hb_buffer_t) {.importc, cdecl.}
@@ -54,4 +54,8 @@ proc hb_face_destroy*(face: ptr hb_face_t) {.importc, cdecl.}
 proc hb_font_destroy*(font: ptr hb_font_t) {.importc, cdecl.}
 proc hb_buffer_destroy*(buf: ptr hb_buffer_t) {.importc, cdecl.}
 
-{.passL: "-lharfbuzz".}
+when defined(emscripten):
+  const wasmDeps = "/home/arkenidar/wasm-deps/prefix"  # see wasm/deps-build.md
+  {.passL: wasmDeps & "/lib/libharfbuzz.a -lc++".}
+else:
+  {.passL: "-lharfbuzz".}

@@ -5,4 +5,8 @@ proc FT_New_Face*(library: pointer; filepathname: cstring; faceIndex: clong; fac
 proc FT_Done_Face*(face: pointer): cint {.importc, cdecl.}
 proc FT_Done_FreeType*(library: pointer): cint {.importc, cdecl.}
 
-{.passL: "-lfreetype".}
+when defined(emscripten):
+  const wasmDeps = "/home/arkenidar/wasm-deps/prefix"  # see wasm/deps-build.md
+  {.passL: wasmDeps & "/lib/libfreetype.a".}
+else:
+  {.passL: "-lfreetype".}

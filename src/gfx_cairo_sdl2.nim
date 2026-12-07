@@ -253,7 +253,9 @@ proc resetClip*(r: Renderer) =
 
 # ---- text (HarfBuzz shaping + Cairo/FreeType rasterization — no Pango) ----
 const
-  DEFAULT_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+  DEFAULT_FONT =
+    when defined(emscripten): "/wasm/DejaVuSans.ttf"
+    else: "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
   HB_SCALE = 1024  # subpixel precision: 1em = size * HB_SCALE units
 
 var
@@ -298,7 +300,7 @@ proc drawText*(r: Renderer; x, y: float; text: string; c: Color; size: float = 1
   let positions = hb_buffer_get_glyph_positions(buf, addr count)
   let infos = hb_buffer_get_glyph_infos(buf, addr count)
   var ext: hb_font_extents_t
-  hb_font_get_h_extents(gHbFont, addr ext)
+  discard hb_font_get_h_extents(gHbFont, addr ext)
   let asc = float(ext.ascender) / float(HB_SCALE)
   var glyphs = newSeq[cairo_glyph_t](count.int)
   var penX = 0.0
@@ -324,7 +326,7 @@ proc textSize*(r: Renderer; text: string; size: float = 12.0; family: string = "
   for i in 0 ..< count.int:
     w += float(positions[i].xAdvance) / float(HB_SCALE)
   var ext: hb_font_extents_t
-  hb_font_get_h_extents(gHbFont, addr ext)
+  discard hb_font_get_h_extents(gHbFont, addr ext)
   let h = float(ext.ascender - ext.descender) / float(HB_SCALE)
   hb_buffer_destroy(buf)
   (int(w + 0.5), int(h + 0.5))

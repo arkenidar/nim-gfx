@@ -5,3 +5,4 @@ wasm/*.data
 examples/hello
 examples/textdemo
 tests/text_render
+wasm/*.png

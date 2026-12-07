@@ -175,7 +175,10 @@ proc SDL_DestroyWindow*(window: ptr SDL_Window) {.importc, cdecl.}
 proc SDL_Quit*() {.importc, cdecl.}
 proc SDL_GetError*(): cstring {.importc, cdecl.}
 
-when defined(windows):
+when defined(emscripten):
+  {.passL: "-sUSE_SDL=2".}
+  {.passC: "-sUSE_SDL=2".}
+elif defined(windows):
   {.passL: "-lSDL2".}
 else:
   {.passL: "-lSDL2 -lm".}
@@ -201,7 +204,9 @@ proc initSdl2Window*(title: string; w, h: int): (ptr SDL_Window, ptr SDL_Rendere
   if win.isNil:
     SDL_Quit()
     raise newException(IOError, "SDL_CreateWindow failed: " & $SDL_GetError())
-  let ren = SDL_CreateRenderer(win, -1, 0'u32)
+  let ren = SDL_CreateRenderer(win, -1,
+    when defined(emscripten): 1'u32   # SDL_RENDERER_SOFTWARE (2D canvas)
+    else: 0'u32)
   if ren.isNil:
     SDL_DestroyWindow(win)
     SDL_Quit()

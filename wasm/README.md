@@ -11,8 +11,12 @@ Status:
   (`node text_test.js` -> "text rendering OK"). Built freetype + harfbuzz + cairo-ft
   (see `deps-build.md`).
 
-Next: wire the full `gfx` facade (SDL2 + Cairo + text) together in WASM, then
-WASM-ify a real usage (e.g. rememe-for-nim-gfx).
+- **Milestone E done** — the full `gfx` facade (`import gfx`) compiles to WASM
+  and renders shapes + text to `<canvas>` (`wasm/gfx_scene.nim`; headless Chromium
+  screenshot shows the blue rect / orange circle / green line / purple rounded-rect
+  / white title text / wrapped paragraph).
+
+Next: WASM-ify a real usage (e.g. rememe-for-nim-gfx).
 
 ## Recipe (Nim 2.x)
 
