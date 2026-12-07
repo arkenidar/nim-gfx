@@ -4,6 +4,7 @@ cpp = 'em++'
 ar = 'emar'
 ranlib = 'emranlib'
 strip = 'emstrip'
+pkgconfig = 'pkg-config'
 
 [host_machine]
 system = 'emscripten'

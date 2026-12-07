@@ -7,7 +7,12 @@ Status:
   circle pixel-correct (`node cairo_test.js` -> "cairo shapes OK"). Built pixman +
   Cairo from source (see `deps-build.md`).
 
-Next: HarfBuzz + FreeType (text) -> the full `gfx` facade in WASM.
+- **Milestone D done** — text in WASM: HarfBuzz shapes + Cairo/FreeType rasterizes
+  (`node text_test.js` -> "text rendering OK"). Built freetype + harfbuzz + cairo-ft
+  (see `deps-build.md`).
+
+Next: wire the full `gfx` facade (SDL2 + Cairo + text) together in WASM, then
+WASM-ify a real usage (e.g. rememe-for-nim-gfx).
 
 ## Recipe (Nim 2.x)
 

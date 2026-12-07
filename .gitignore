@@ -1,2 +1,4 @@
 wasm/*.js
 wasm/*.wasm
+wasm/*.ttf
+wasm/*.data

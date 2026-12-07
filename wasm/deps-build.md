@@ -49,3 +49,53 @@ host `system=emscripten`, `cpu=wasm32`).
 
 Produces `build/src/libcairo.a` and
 `build/subprojects/pixman-0.44.2/pixman/libpixman-1.a`.
+
+## Text stack: freetype + harfbuzz + cairo-ft (Milestone D)
+
+### Cross-file fix (required)
+Add `pkgconfig = 'pkg-config'` to `[binaries]` — otherwise meson logs
+"Pkg-config binary missing" and cannot find prefix libs (pixman/freetype).
+
+### freetype 2.13.3
+
+    wget https://download.savannah.gnu.org/releases/freetype/freetype-2.13.3.tar.xz && tar xf freetype-2.13.3.tar.xz
+    cd freetype-2.13.3
+    meson setup build --cross-file ../wasm/emscripten.cross -Ddefault_library=static \
+      -Dbrotli=disabled -Dbzip2=disabled -Dharfbuzz=disabled -Dpng=disabled \
+      -Dtests=disabled -Dzlib=disabled -Dmmap=disabled --prefix=$HOME/wasm-deps/prefix
+    ninja -C build && ninja -C build install
+
+### harfbuzz 10.2.0 (core only: no freetype/glib/icu integration)
+
+    wget https://github.com/harfbuzz/harfbuzz/releases/download/10.2.0/harfbuzz-10.2.0.tar.xz && tar xf harfbuzz-10.2.0.tar.xz
+    cd harfbuzz-10.2.0
+    sed -i "s/thread_dep = dependency('threads', required: false)/thread_dep = dependency('threads-disabled-for-wasm', required: false)/" meson.build
+    meson setup build --cross-file ../wasm/emscripten.cross -Ddefault_library=static \
+      -Dglib=disabled -Dgobject=disabled -Dcairo=disabled -Dchafa=disabled -Dicu=disabled \
+      -Dgraphite=disabled -Dgraphite2=disabled -Dfreetype=disabled -Dgdi=disabled \
+      -Ddirectwrite=disabled -Dcoretext=disabled -Dwasm=disabled -Dtests=disabled \
+      -Dintrospection=disabled -Ddocs=disabled -Ddoc_tests=false -Dutilities=disabled \
+      -Dbenchmark=disabled -Dwith_libstdcxx=false -Dexperimental_api=false \
+      --prefix=$HOME/wasm-deps/prefix
+    ninja -C build && ninja -C build install
+
+### pixman: also needs PIXMAN_NO_TLS (no pthread *and* no TLS)
+Add `-Dc_args=-DPIXMAN_NO_TLS=1` to the pixman build above (otherwise
+`pixman-compiler.h` errors: "Unknown thread local support").
+
+### cairo: rebuild with the freetype backend enabled
+
+    cd cairo-1.18.6
+    meson setup build --cross-file ../wasm/emscripten.cross -Ddefault_library=static \
+      -Ddwrite=disabled -Dfontconfig=disabled -Dfreetype=enabled -Dpng=disabled \
+      -Dquartz=disabled -Dtee=disabled -Dxcb=disabled -Dxlib=disabled -Dxlib-xcb=disabled \
+      -Dzlib=disabled -Dtests=disabled -Dlzo=disabled -Dgtk2-utils=disabled -Dglib=disabled \
+      -Dspectre=disabled -Dsymbol-lookup=disabled -Dc_args=-DCAIRO_NO_MUTEX=1 \
+      --prefix=$HOME/wasm-deps/prefix
+    ninja -C build && ninja -C build install
+
+### Text test link order
+`libcairo.a libpixman-1.a libfreetype.a libharfbuzz.a -lm -lc++` (harfbuzz has
+C++ objects, so `-lc++` is required). The test font is copied into `wasm/` and
+embedded: `cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf wasm/` + passL
+`--embed-file=wasm/DejaVuSans.ttf` (embedded at `/wasm/DejaVuSans.ttf`).
