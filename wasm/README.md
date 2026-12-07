@@ -2,11 +2,12 @@
 
 Status:
 - **Milestone A done** — `nim -> C -> Emscripten -> WASM` pipeline works (`node`).
-- **Milestone B done** — SDL2 shell compiles/links/runs in WASM and renders a frame
-  to the browser `<canvas>` (verified via headless Chromium: the 320x240 canvas
-  fills with the SDL2 clear colour, 76800 px).
+- **Milestone B done** — SDL2 shell in WASM renders to `<canvas>` (76800 px).
+- **Milestone C done** — Cairo (shapes) in WASM: image surface renders a rect +
+  circle pixel-correct (`node cairo_test.js` -> "cairo shapes OK"). Built pixman +
+  Cairo from source (see `deps-build.md`).
 
-Next: Cairo (shapes) -> HarfBuzz + FreeType (text) -> the full `gfx` facade in WASM.
+Next: HarfBuzz + FreeType (text) -> the full `gfx` facade in WASM.
 
 ## Recipe (Nim 2.x)
 
