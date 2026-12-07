@@ -253,28 +253,60 @@ proc resetClip*(r: Renderer) =
 
 # ---- text (HarfBuzz shaping + Cairo/FreeType rasterization — no Pango) ----
 const
-  DEFAULT_FONT =
-    when defined(emscripten): "/wasm/DejaVuSans.ttf"
-    else: "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
   HB_SCALE = 1024  # subpixel precision: 1em = size * HB_SCALE units
 
+# Candidate DejaVu Sans paths (Linux + Termux). findFont() probes each with
+# FT_New_Face; setFontFile() overrides with an explicit path.
+const FONT_CANDIDATES = [
+  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",  # Debian/Ubuntu
+  "/usr/share/fonts/TTF/DejaVuSans.ttf",              # Arch Linux
+  "/data/data/com.termux/files/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",  # Termux
+  "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf",              # Termux
+]
+
 var
+  gFontPath = ""  # "" => auto-resolve; setFontFile() overrides
   gFtLib: pointer
   gFtFace: pointer
   gHbFont: ptr hb_font_t
   gFontFace: ptr cairo_font_face_t
   gFontInited = false
 
+proc findFont(lib: pointer): string =
+  ## Resolve the DejaVu Sans font file (by path — no fontconfig). Probes each
+  ## candidate by opening it with FreeType.
+  when defined(emscripten):
+    return "/wasm/DejaVuSans.ttf"  # embedded via --embed-file
+  else:
+    if gFontPath.len > 0:
+      var face: pointer
+      if FT_New_Face(lib, gFontPath.cstring, 0, addr face) == 0:
+        discard FT_Done_Face(face)
+        return gFontPath
+    for p in FONT_CANDIDATES:
+      var face: pointer
+      if FT_New_Face(lib, p.cstring, 0, addr face) == 0:
+        discard FT_Done_Face(face)
+        return p
+    ""
+
+proc setFontFile*(path: string) =
+  ## Override the text font (call before the first drawText/textSize).
+  gFontPath = path
+
 proc ensureFont() =
   if gFontInited: return
   gFontInited = true
   if FT_Init_FreeType(addr gFtLib) != 0:
     raise newException(IOError, "FT_Init_FreeType failed")
-  if FT_New_Face(gFtLib, DEFAULT_FONT, 0, addr gFtFace) != 0:
-    raise newException(IOError, "FT_New_Face failed: " & DEFAULT_FONT)
-  let blob = hb_blob_create_from_file(DEFAULT_FONT)
+  let font = findFont(gFtLib)
+  if font.len == 0:
+    raise newException(IOError, "no DejaVu Sans font found; call setFontFile()")
+  if FT_New_Face(gFtLib, font.cstring, 0, addr gFtFace) != 0:
+    raise newException(IOError, "FT_New_Face failed: " & font)
+  let blob = hb_blob_create_from_file(font.cstring)
   if blob.isNil:
-    raise newException(IOError, "hb_blob_create_from_file failed: " & DEFAULT_FONT)
+    raise newException(IOError, "hb_blob_create_from_file failed: " & font)
   let face = hb_face_create(blob, 0)
   gHbFont = hb_font_create(face)
   hb_ot_font_set_funcs(gHbFont)

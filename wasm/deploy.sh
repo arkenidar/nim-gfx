@@ -7,7 +7,16 @@ REME="$ROOT/../rememe-for-nim"
 
 mkdir -p "$OUT/gfx" "$OUT/rememe"
 
+FONT="$ROOT/wasm/DejaVuSans.ttf"
+if [ ! -f "$FONT" ]; then
+  for src in /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf              /usr/share/fonts/TTF/DejaVuSans.ttf; do
+    if [ -f "$src" ]; then cp "$src" "$FONT"; break; fi
+  done
+fi
+[ -f "$FONT" ] || { echo "error: no DejaVu font found (copy one to $FONT)" >&2; exit 1; }
+
 echo '== building nim-gfx demo =='
+
 nim c -f --os:standalone --cpu:wasm32 -d:emscripten --threads:off \
   -o:"$ROOT/wasm/gfx_scene.js" "$ROOT/wasm/gfx_scene.nim"
 cp "$ROOT/wasm/gfx_scene.html" "$OUT/gfx/index.html"
