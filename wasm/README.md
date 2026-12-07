@@ -16,6 +16,23 @@ Status:
   screenshot shows the blue rect / orange circle / green line / purple rounded-rect
   / white title text / wrapped paragraph).
 
+## Cross-vendor pixel-fidelity (confirmed)
+
+The whole renderer (SDL2 + Cairo/pixman + HarfBuzz + FreeType) is deterministic,
+so the WASM port produces **bit-identical pixels across browsers/vendors**.
+`hash_test.nim` renders shapes + text to an in-memory surface and prints an
+FNV-1a hash of the full RGBA buffer:
+
+| engine | hash |
+|---|---|
+| node (V8) | `898BFE09` |
+| Chromium (V8) | `898BFE09` |
+| Firefox (SpiderMonkey) | `898BFE09` |
+
+This reverses the "pixel-fidelity retired" conclusion from the time-capsule:
+fidelity is impossible when *matching the browser's own canvas*, but achievable
+when *shipping our own deterministic renderer as WASM*.
+
 Next: WASM-ify a real usage (e.g. rememe-for-nim-gfx).
 
 ## Recipe (Nim 2.x)
