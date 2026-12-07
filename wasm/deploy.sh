@@ -22,7 +22,7 @@ cp "$REME/wasm/rememe.wasm" "$OUT/rememe/rememe.wasm"
 
 cat > "$OUT/index.html" <<'HTML'
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>arkenidar — WASM demos</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>arkenidar — WASM demos</title>
 <style>body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;max-width:40em;margin:2em auto;padding:0 1em}a{color:#79c0ff}</style>
 </head><body>
 <h1>WASM demos</h1>
