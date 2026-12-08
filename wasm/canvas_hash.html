@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>canvas hash</title></head>
+<body style="margin:0">
+<canvas id="canvas" width="640" height="480"></canvas>
+<script>
+var Module = { canvas: document.getElementById('canvas') };
+function fnv1a(data) {
+  var h = 2166136261 >>> 0;
+  for (var i = 0; i < data.length; i++) { h = (h ^ data[i]) >>> 0; h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+function report() {
+  var c = document.getElementById('canvas');
+  var ctx = c.getContext('2d');
+  var img = ctx.getImageData(0, 0, c.width, c.height);
+  var h = fnv1a(img.data);
+  var hex = ('00000000' + h.toString(16).toUpperCase()).slice(-8);
+  console.log('canvas_hash=' + hex);
+  fetch('/log?canvas=' + hex);
+}
+setTimeout(report, 5000);
+</script>
+<script src="canvas_hash.js"></script>
+</body></html>

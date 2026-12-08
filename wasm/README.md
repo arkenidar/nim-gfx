@@ -29,6 +29,14 @@ FNV-1a hash of the full RGBA buffer:
 | Chromium (V8) | `898BFE09` |
 | Firefox (SpiderMonkey) | `898BFE09` |
 
+`canvas_hash.nim` renders to the actual SDL2 `<canvas>` and the page hashes the
+canvas pixels via `getImageData` (closing the buffer → canvas gap):
+
+| engine | canvas hash |
+|---|---|
+| Chromium (V8) | `99594A87` |
+| Firefox (SpiderMonkey) | `99594A87` |
+
 This reverses the "pixel-fidelity retired" conclusion from the time-capsule:
 fidelity is impossible when *matching the browser's own canvas*, but achievable
 when *shipping our own deterministic renderer as WASM*.
