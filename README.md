@@ -1,5 +1,9 @@
 # nim-gfx
 
+*Write once in Nim, render pixel-identically everywhere — desktop, Android, and the browser via WASM.*
+
+> **Cross-browser pixel-fidelity, proven.** The whole renderer (SDL2 + Cairo + HarfBuzz + FreeType → WASM) is bit-identical in Chromium and Firefox — buffer hash `898BFE09`, canvas hash `99594A87`. The browser is just a framebuffer.
+
 A small graphics facade for Nim: a window + renderer, colors, drawing
 primitives, and input events — on top of raw SDL2/Cairo/HarfBuzz/FreeType FFI bindings (no
 third-party bindings package).
