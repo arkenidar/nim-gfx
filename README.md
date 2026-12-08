@@ -7,6 +7,73 @@ third-party bindings package).
 This is the foundation layer for a Nim GUI / game stack: higher-level layers
 (layout, views) import **only `gfx`** and never touch SDL.
 
+## The vision → the result
+
+**"Nim GUI everywhere"** — one Nim codebase, one all-C rendering stack,
+WASM-first. It started as a plan and became working, shipped software.
+
+The stack (all-C, no Pango / GLib / fontconfig):
+
+```
+Nim -> nim c -> C -> Emscripten -> WASM -> <canvas>
+      SDL2 (shell/input) + Cairo (shapes) + HarfBuzz (shape) + FreeType (raster)
+```
+
+**1. Validated the HarfBuzz + FreeType text backend** (`2cfd522`)
+- Headless test suite (`tests/` + `scripts/test.sh`).
+- All 3 dependents build + run: `rememe-for-nim-gfx`, `rememe-duo-for-nim-client`,
+  `ui-canvas-html-sdl`.
+- Parity vs the browser canvas: **7.09% -> 4.12%** — the all-C text backend was a
+  fidelity *win*.
+
+**2. Built the WASM port, milestone by milestone**
+
+| milestone | what | commit |
+|---|---|---|
+| A | toolchain `nim -> C -> Emscripten -> WASM` | `8bcc080` |
+| B | SDL2 shell -> `<canvas>` | `f3d0fc0` |
+| C | Cairo shapes | `30fc48b` |
+| D | HarfBuzz + FreeType text | `fe39e62` |
+| E | full `gfx` facade (`import gfx`) | `c2e2161` |
+
+**3. Proved cross-vendor pixel-fidelity** (`3580808`)
+- The same WASM, hash **`898BFE09`** identical in node (V8) · Chromium (V8) ·
+  Firefox (SpiderMonkey).
+- Reversed the "pixel-fidelity retired" conclusion: shipping *our own*
+  deterministic renderer makes the browser a dumb framebuffer.
+
+**4. WASM-ified a real usage, additively** (`rememe-for-nim-gfx` `e6eb92d`)
+- Native build untouched; the game loop switched to `emscripten_set_main_loop`.
+
+**5. Deployed + polished**
+- Responsive canvas (mobile `100vh` fix) — `f5d74f8` / `90b9384`,
+  `5091ad7` / `f5c10fc` / `4d14a87`.
+- Font resolver (`setFontFile` + Termux paths) — `73e13ef`.
+- Published live.
+
+**6. Recorded it all** — time-capsule postscript (`ui-canvas-html-sdl` `d429782`).
+
+### Live
+
+- https://arkenidar.com/web/wasm/ — hub
+- https://arkenidar.com/web/wasm/gfx/ — shapes + text demo
+- https://arkenidar.com/web/wasm/rememe/ — the memory game
+
+### Repo state (all clean, pushed)
+
+| repo | state |
+|---|---|
+| `nim-gfx` | all-C facade, native **and** WASM working — `73e13ef` |
+| `rememe-for-nim-gfx` | game, native + WASM + responsive — `4d14a87` |
+| `rememe-duo-for-nim-client` | validated, untouched |
+| `ui-canvas-html-sdl` | frozen time-capsule + postscript — `d429782` |
+| `nim-gui` | seeded, **spec-only** |
+
+### The one thing left
+
+**`nim-gui` itself** — the actual toolkit (widgets / scene / layout, WASM-first).
+`nim-gfx` is now the proven foundation; the toolkit is the natural next build.
+
 ## Roadmap
 
 `nim-gfx` is a graphics lib plus (in the `ui/` subfolder) a minimal UI kit.

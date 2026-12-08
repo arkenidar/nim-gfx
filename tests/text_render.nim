@@ -14,7 +14,7 @@ proc main() =
   let (win, ren) = openWindow("text_render", 320, 140)
   clear(ren, gray(255))
 
-  # Shapes (path unaffected by the drop-Pango change — sanity only).
+  # Shapes (path unaffected by the text-backend change — sanity only).
   fillRect(ren, 10, 10, 40, 30, rgb(200, 0, 0))
   drawCircle(ren, 70, 25, 12, rgb(0, 120, 0))
 
