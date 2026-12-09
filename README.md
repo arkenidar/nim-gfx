@@ -88,7 +88,7 @@ src/
   gfx...             # graphics + input (draw, pollEvent, clip, ...)
   ui/
     events.nim        # shape hit-testing (hitRect / hitCircle / hitRoundedRect)
-    layout.nim        # (deferred — no design yet)
+    layout.nim        # FOX-inspired layout engine (hints + packer + matrix)
     view.nim          # (deferred)
     patterns.nim      # (deferred) button / scrollable pane / text input recipes
 ```
@@ -101,8 +101,9 @@ src/
 | Fixed logical canvas + letterbox (rememe's model; draw + input consistent) | done |
 | Window controls: `maximize` / `setFullscreen` / `windowSize` | done |
 | `ui/events`: shape hit-testing | done |
+| `ui/layout`: FOX-inspired layout engine (hints + packer + matrix) | done |
 | Clipboard (copy/paste) | next |
-| `ui/layout` / `ui/view` / `ui/patterns` | deferred (no design yet) |
+| `ui/view` / `ui/patterns` | deferred (no design yet) |
 
 No widget framework: screens draw + hit-test inline; `ui/patterns.nim` holds the
 three most useful recipes.
@@ -288,9 +289,16 @@ src/
   cairo.nim          # raw Cairo FFI subset
   harfbuzz.nim       # raw HarfBuzz FFI subset (text shaping)
   freetype.nim       # raw FreeType FFI subset (glyph raster)
+  ui/
+    events.nim       # shape hit-testing (hitRect / hitCircle / hitRoundedRect)
+    layout.nim       # FOX-inspired layout engine (hints + packer + matrix)
 examples/
   hello.nim          # smoke test
   textdemo.nim       # text + picking demo
+  layoutdemo.nim     # responsive layout (no letterbox)
+tests/
+  text_render.nim    # pixel regression (HarfBuzz + FreeType)
+  layout_test.nim    # pure geometry asserts for ui/layout
 ```
 
 ## License
