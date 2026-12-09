@@ -14,6 +14,10 @@ echo "== textdemo (smoke) =="
 nim c --hints:off examples/textdemo.nim
 ./examples/textdemo --smoke
 
+echo "== layout (pure geometry) =="
+nim c --hints:off tests/layout_test.nim
+./tests/layout_test
+
 echo "== text render regression =="
 OUT="${TMPDIR:-/tmp}/nim-gfx-text_render.png"
 nim c --hints:off tests/text_render.nim
