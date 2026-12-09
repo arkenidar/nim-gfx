@@ -4,6 +4,8 @@ wasm/*.ttf
 wasm/*.data
 examples/hello
 examples/textdemo
+examples/layoutdemo
 tests/text_render
+tests/layout_test
 wasm/*.png
 web/
