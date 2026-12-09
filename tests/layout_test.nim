@@ -114,4 +114,20 @@ block:
   layout(root, Rect(x: 0.0, y: 0.0, w: 100.0, h: 100.0))
   check eq(a.rect.w, 50.0) and eq(b.rect.w, 50.0)
 
+# --- 10. max width + centering ----------------------------------------------
+block:
+  let root = Node(kind: lkVertical)
+  let a = Node(kind: lkLeaf, hints: {hFillX, hCenterX}, minH: 10.0, maxW: 50.0)
+  root.children = @[a]
+  layout(root, Rect(x: 0.0, y: 0.0, w: 100.0, h: 100.0))
+  check eq(a.rect.w, 50.0) and eq(a.rect.x, 25.0)
+
+# --- 11. max height + centering ---------------------------------------------
+block:
+  let root = Node(kind: lkHorizontal)
+  let a = Node(kind: lkLeaf, hints: {hFillY, hCenterY}, minW: 10.0, maxH: 30.0)
+  root.children = @[a]
+  layout(root, Rect(x: 0.0, y: 0.0, w: 100.0, h: 100.0))
+  check eq(a.rect.h, 30.0) and eq(a.rect.y, 35.0)
+
 echo "layout_test OK"

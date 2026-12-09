@@ -30,6 +30,7 @@ type
     rect*: Rect                    # assigned geometry (set by layout)
     minW*, minH*: float            # intrinsic/minimum size (leaves)
     fixedW*, fixedH*: float        # used with hFixW / hFixH
+    maxW*, maxH*: float            # maximum size (0 = unlimited)
     padL*, padR*, padT*, padB*: float
     gapH*, gapV*: float
     cols*, rows*: int              # lkMatrix: cols>0 => BY_COLUMNS, rows>0 => BY_ROWS
@@ -71,6 +72,8 @@ proc measureSize*(n: Node): (float, float) =
     w = n.minW; h = n.minH
     if hFixW in n.hints: w = n.fixedW
     if hFixH in n.hints: h = n.fixedH
+    if n.maxW > 0.0 and w > n.maxW: w = n.maxW
+    if n.maxH > 0.0 and h > n.maxH: h = n.maxH
     return (w, h)
   of lkVertical, lkPacker:
     for i in 0 ..< n.children.len:
@@ -103,6 +106,8 @@ proc measureSize*(n: Node): (float, float) =
   h += n.padT + n.padB
   if w < n.minW: w = n.minW
   if h < n.minH: h = n.minH
+  if n.maxW > 0.0 and w > n.maxW: w = n.maxW
+  if n.maxH > 0.0 and h > n.maxH: h = n.maxH
   (w, h)
 
 # ---- layout (top-down) -----------------------------------------------------
@@ -155,6 +160,9 @@ proc layoutPacker(n: Node; content: Rect; defaultSide: Hint) =
       remaining.w -= w + n.gapH
     else:
       slot = Rect(x: remaining.x, y: remaining.y, w: remaining.w, h: h)
+
+    if c.maxW > 0.0 and w > c.maxW: w = c.maxW
+    if c.maxH > 0.0 and h > c.maxH: h = c.maxH
 
     layout(c, Rect(
       x: slot.x + alignX(slot.w, w, c.hints),
@@ -256,6 +264,8 @@ proc layoutMatrix(n: Node; content: Rect) =
     var h = if hFillY in c.hints: cell.h else: dh
     if hFixW in c.hints: w = c.fixedW
     if hFixH in c.hints: h = c.fixedH
+    if c.maxW > 0.0 and w > c.maxW: w = c.maxW
+    if c.maxH > 0.0 and h > c.maxH: h = c.maxH
     layout(c, Rect(
       x: cell.x + alignX(cell.w, w, c.hints),
       y: cell.y + alignY(cell.h, h, c.hints),
