@@ -22,6 +22,10 @@ echo "== textmodel (pure editing) =="
 nim c --hints:off tests/textmodel_test.nim
 ./tests/textmodel_test
 
+echo "== grapheme (UAX #29, Unicode GraphemeBreakTest) =="
+nim c --hints:off tests/grapheme_test.nim
+./tests/grapheme_test
+
 echo "== text render regression =="
 OUT="${TMPDIR:-/tmp}/nim-gfx-text_render.png"
 nim c --hints:off tests/text_render.nim
