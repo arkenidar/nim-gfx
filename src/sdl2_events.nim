@@ -7,6 +7,14 @@
 import ./sdl2
 
 when defined(emscripten):
+  import std/os
+  # ---- shared canvas shell (prepended to the app's .js via --pre-js) --------
+  # nim-gfx owns the viewport→canvas mapping (fit-to-visual-viewport + OSK
+  # handling), so apps don't carry any viewport JS of their own.
+  const shellJsPath = currentSourcePath().parentDir.parentDir / "wasm" / "shell.js"
+  {.passL: "--pre-js=" & shellJsPath.}
+
+when defined(emscripten):
   # ---- mobile on-screen keyboard bridge (WASM) ------------------------------
   # Emscripten's SDL2 has no SDL_StartTextInput/SDL_StopTextInput, so we own a
   # hidden <input> and expose a generic text-input-region API. The app declares

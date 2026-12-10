@@ -1,4 +1,5 @@
 wasm/*.js
+!wasm/shell.js
 wasm/*.wasm
 wasm/*.ttf
 wasm/*.data

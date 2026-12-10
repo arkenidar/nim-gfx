@@ -62,6 +62,39 @@ SDL2 comes from Emscripten's port, not `-lSDL2`:
 
 Use `SDL_RENDERER_SOFTWARE` (0x1) for headless / 2D-canvas rendering (no WebGL).
 
+## Shared canvas shell (viewport → canvas)
+
+Every nim-gfx WASM app gets the same viewport→canvas glue for free: `wasm/shell.js`.
+It is prepended to the app's `.js` via Emscripten `--pre-js` (wired from
+`src/sdl2_events.nim`), so **apps carry no viewport JS of their own**.
+
+`wasm/shell.js`:
+
+- wires `Module.canvas` to the page's `<canvas>`,
+- sizes the canvas to the **safe area** (the screen minus the on-screen keyboard),
+  so opening the OSK re-flows the layout instead of covering the bottom of the page,
+- re-runs on keyboard `geometrychange` / `resize` / `orientationchange` /
+  `visualViewport.resize`, dispatching a `resize` so SDL re-reads the canvas CSS size.
+
+The keyboard height is read from the **VirtualKeyboard API**
+(`navigator.virtualKeyboard.boundingRect`) on Chrome/Edge Android: the shell opts
+into `overlaysContent = true` (the browser stops auto-resizing/scrolling) and
+subtracts the keyboard's height from `innerHeight`. Browsers without VirtualKeyboard
+fall back to `visualViewport.height`. iOS Safari still overlays the OSK without
+resizing the visual viewport, so it is not covered (needs a native-scroll trick).
+
+An app's HTML is just:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover, interactive-widget=resizes-content">
+<canvas id="canvas"></canvas>
+<script src="app.js"></script>
+```
+
+(no `Module` juggling, no `fit()`). If the page sets `Module.canvas` itself, the
+shell respects it.
+
 ## One-time Emscripten setup (Debian/Ubuntu package)
 
 The distro `emscripten` package ships with `FROZEN_CACHE = True` and a root-owned
