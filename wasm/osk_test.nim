@@ -1,9 +1,10 @@
 # wasm/osk_test.nim — on-screen-keyboard / viewport test for nim-gfx WASM.
 #
-# A single text field pinned to the bottom of the window, plus a live readout of
-# the browser viewport / keyboard metrics and the SDL window size. Use it to
-# verify (on a phone) that opening the OSK shrinks the canvas and re-flows the
-# field above the keyboard — with no app logic in the way.
+# A single TextField widget pinned to the bottom of the window, plus a live
+# readout of the browser viewport / keyboard metrics and the SDL window size.
+# Use it to verify (on a phone) that opening the OSK shrinks the canvas and
+# re-flows the field above the keyboard — and that the TextField widget's
+# focus / blur / text / key handling all work through the OSK bridge.
 #
 # Build (from the nim-gfx repo root):
 #   nim c -f --os:standalone --cpu:wasm32 -d:emscripten --threads:off \
@@ -13,6 +14,8 @@
 
 import std/options
 import gfx
+import ui/layout
+import ui/widgets
 
 when defined(emscripten):
   {.passL: "--embed-file=wasm/DejaVuSans.ttf".}
@@ -43,8 +46,8 @@ when defined(emscripten):
 var
   gWin: Window
   gRen: Renderer
-  gText = ""
-  gFocused = false
+  gField: TextField
+  gTheme = defaultTheme()
   gW = 480
   gH = 800
 
@@ -52,33 +55,31 @@ const
   MARGIN = 8.0
   FIELD_H = 44.0
 
-proc fieldRect(): tuple[x, y, w, h: float] =
-  (MARGIN, float(gH) - FIELD_H - MARGIN, float(gW) - 2.0 * MARGIN, FIELD_H)
-
-proc hitField(x, y: float): bool =
-  let r = fieldRect()
-  x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h
+proc relayoutField() =
+  gField.node = Node(kind: lkLeaf, hints: {hFillX})
+  gField.node.rect = Rect(x: MARGIN, y: float(gH) - FIELD_H - MARGIN,
+                           w: float(gW) - 2.0 * MARGIN, h: FIELD_H)
 
 proc handleTap(x, y: float) =
-  gFocused = hitField(x, y)
-  if gFocused: startTextInput() else: stopTextInput()
+  if hit(gField.node, x, y):
+    if not gField.focused: gField.focus()
+  else:
+    if gField.focused: gField.blur()
 
 proc render() {.cdecl.} =
   # Read the current window size each frame — updates on OSK open/close, resize,
   # and orientation change (windowSize() reads SDL_GetWindowSize directly).
   let (ww, wh) = windowSize(gWin)
   gW = ww; gH = wh
+  relayoutField()
 
   while true:
     let m = pollEvent()
     if m.isNone: break
     let e = m.get
     case e.kind
-    of evKeyDown:
-      if gFocused and e.key == keyBackspace and gText.len > 0:
-        gText.setLen(gText.len - 1)
-    of evTextInput:
-      if gFocused: gText.add(e.text)
+    of evKeyDown: gField.handleKey(e.key)
+    of evTextInput: gField.handleText(e.text)
     of evMouseDown:
       if e.button == btnLeft: handleTap(float(e.mouseX), float(e.mouseY))
     of evFingerDown:
@@ -86,8 +87,8 @@ proc render() {.cdecl.} =
     else:
       discard
 
-  # Keep the backend's touch -> keyboard hit-test rect in sync with the field.
-  let r = fieldRect()
+  # Declare the field's rect for the backend's touch -> keyboard hit-test.
+  let r = gField.rect()
   setTextInputRegions([(r.x, r.y, r.w, r.h)])
 
   clear(gRen, gray(30))
@@ -106,18 +107,12 @@ proc render() {.cdecl.} =
   else:
     drawText(gRen, 8, y, "native build (no browser metrics)", rgb(255, 215, 110), 12)
   y += 20
-  drawText(gRen, 8, y, "focus: " & (if gFocused: "YES" else: "no") &
+  drawText(gRen, 8, y, "focus: " & (if gField.focused: "YES" else: "no") &
+    "   cursor=" & $gField.model.cursor &
     "   (tap the field below — opens the OSK)", rgb(140, 220, 140), 12)
 
-  # The text field, pinned to the bottom (re-anchors when gH changes).
-  let border = if gFocused: rgb(90, 140, 255) else: rgb(90, 90, 105)
-  fillRect(gRen, r.x, r.y, r.w, r.h, gray(52))
-  fillRect(gRen, r.x, r.y, r.w, 2, border)
-  fillRect(gRen, r.x, r.y + r.h - 2, r.w, 2, border)
-  fillRect(gRen, r.x, r.y, 2, r.h, border)
-  fillRect(gRen, r.x + r.w - 2, r.y, 2, r.h, border)
-  let txt = if gText.len > 0: gText else: "(tap to focus)"
-  drawText(gRen, r.x + 10, r.y + (r.h - 16.0) / 2.0, txt, white(), 16)
+  # The TextField widget, pinned to the bottom.
+  draw(gTheme, gField, gRen)
   drawText(gRen, r.x, r.y - 15, "field: (" & $int(r.x) & "," & $int(r.y) & "," &
     $int(r.w) & "," & $int(r.h) & ")", rgb(150, 150, 160), 11)
 
@@ -126,6 +121,7 @@ proc render() {.cdecl.} =
 proc main() =
   let (win, ren) = openWindow("osk test", 480, 800)
   gWin = win; gRen = ren
+  gField = TextField(placeholder: "(tap to focus)", fontPx: 16.0)
   when defined(emscripten):
     emscripten_set_main_loop(render, 0, 1)
   else:
