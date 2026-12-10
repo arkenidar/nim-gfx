@@ -1,6 +1,6 @@
 # Deploying the WASM demos
 
-## URLs
+## URLs (maintainer's deployment)
 
 - <https://arkenidar.com/web/wasm/>        — hub
 - <https://arkenidar.com/web/wasm/gfx/>    — nim-gfx shapes + text demo
@@ -13,9 +13,16 @@
 Each folder is **3 files** — `index.html` + `<name>.js` + `<name>.wasm` — the
 font is embedded in the `.wasm` (no separate `.ttf`).
 
-## Deploy to arkenidar.com (Contabo)
+## Deploy (optional)
 
-    rsync -av web/wasm/ USER@contabo2:/var/www/arkenidar.com/web/wasm/   # adjust path/user
+Publishing is opt-in. Set `DEPLOY_HOST` to an rsync destination and the deploy
+script pushes; otherwise it only stages locally:
+
+    DEPLOY_HOST='user@host:/var/www/you/web/wasm/' ./wasm/deploy.sh
+
+Or run the rsync directly:
+
+    rsync -av web/wasm/ user@host:/var/www/you/web/wasm/
 
 ## IMPORTANT: `.wasm` MIME type
 

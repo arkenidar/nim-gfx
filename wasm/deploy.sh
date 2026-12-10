@@ -1,11 +1,11 @@
 #!/usr/bin/env sh
-# Assemble the deployable web/wasm/ tree for https://arkenidar.com/web/wasm/.
+# Assemble the deployable web/wasm/ staging tree (see DEPLOY.md for publishing).
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/web/wasm"
 REME="$ROOT/../rememe-for-nim"
 
-mkdir -p "$OUT/gfx" "$OUT/rememe"
+mkdir -p "$OUT/gfx" "$OUT/rememe" "$OUT/osktest"
 
 FONT="$ROOT/wasm/DejaVuSans.ttf"
 if [ ! -f "$FONT" ]; then
@@ -23,6 +23,13 @@ cp "$ROOT/wasm/gfx_scene.html" "$OUT/gfx/index.html"
 cp "$ROOT/wasm/gfx_scene.js"   "$OUT/gfx/gfx_scene.js"
 cp "$ROOT/wasm/gfx_scene.wasm" "$OUT/gfx/gfx_scene.wasm"
 
+echo '== building osk_test =='
+nim c -f --os:standalone --cpu:wasm32 -d:emscripten --threads:off \
+  -o:"$ROOT/wasm/osk_test.js" "$ROOT/wasm/osk_test.nim"
+cp "$ROOT/wasm/osk_test.html" "$OUT/osktest/index.html"
+cp "$ROOT/wasm/osk_test.js"   "$OUT/osktest/osk_test.js"
+cp "$ROOT/wasm/osk_test.wasm" "$OUT/osktest/osk_test.wasm"
+
 echo '== building rememe (sibling repo) =='
 ( cd "$REME" && ./wasm/build.sh )
 cp "$REME/wasm/index.html" "$OUT/rememe/index.html"
@@ -39,6 +46,8 @@ cat > "$OUT/index.html" <<'HTML'
 <ul>
   <li><a href="gfx/">gfx — shapes + text demo</a></li>
   <li><a href="rememe/">rememe — memory game</a></li>
+  <li><a href="rememe-duo/">rememe-duo — two-screen memory duel</a></li>
+  <li><a href="osktest/">osk test — on-screen keyboard / viewport diagnostics</a></li>
 </ul>
 </body></html>
 HTML
