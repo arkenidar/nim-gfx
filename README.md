@@ -80,8 +80,9 @@ Nim -> nim c -> C -> Emscripten -> WASM -> <canvas>
 
 ## Roadmap
 
-`nim-gfx` is a graphics lib plus (in the `ui/` subfolder) a minimal UI kit.
-Dependencies are one-way: `gfx.*` never knows about `ui.*`.
+**`nim-gfx` = gfx + minimal_ui + minimal_net** — graphics, a minimal UI kit for
+redefineable widgeting, and minimal reusable net-enabling utils. Dependencies
+are one-way: `gfx.*` never knows about `ui.*`.
 
 ```
 src/
@@ -89,8 +90,10 @@ src/
   ui/
     events.nim        # shape hit-testing (hitRect / hitCircle / hitRoundedRect)
     layout.nim        # FOX-inspired layout engine (hints + packer + matrix)
-    view.nim          # (deferred)
-    patterns.nim      # (deferred) button / scrollable pane / text input recipes
+    grapheme.nim      # UAX #29 extended grapheme clusters (generated tables)
+    textmodel.nim     # pure text editing: buffer + cursor + selection
+    widgets.nim       # reusable widgets (Button / TextField / Label / ScrollPane)
+  net/                # minimal net-enabling utils (http + jsonmin) — planned
 ```
 
 | Area | Status |
@@ -102,11 +105,20 @@ src/
 | Window controls: `maximize` / `setFullscreen` / `windowSize` | done |
 | `ui/events`: shape hit-testing | done |
 | `ui/layout`: FOX-inspired layout engine (hints + packer + matrix) | done |
+| `ui/grapheme`: UAX #29 grapheme clusters (Unicode 16.0.0, 1093/1093 tests) | done |
+| `ui/textmodel`: pure editing model (grapheme-aware) | done |
+| `ui/widgets`: reusable widget layer | next |
+| `net/`: minimal HTTP + JSON | planned |
 | Clipboard (copy/paste) | next |
-| `ui/view` / `ui/patterns` | deferred (no design yet) |
 
-No widget framework: screens draw + hit-test inline; `ui/patterns.nim` holds the
-three most useful recipes.
+### Text input (unified, customizable)
+
+One editing model + one widget + property flags — input *kinds* are flags, not
+widget classes. **`TextField.linesCount = 1` is a text-input; `linesCount > 1`
+is a text-area.** Flags cover `maxLen` / `uppercase` / `masked` / `numeric` /
+`validate`. Multi-line is deferred: `linesCount` is in the API from the start,
+but `moveUp`/`moveDown` and wrap/scroll rendering land when a real consumer
+needs them.
 
 ## Backend
 
