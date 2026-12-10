@@ -211,7 +211,9 @@ proc initSdl2Window*(title: string; w, h: int): (ptr SDL_Window, ptr SDL_Rendere
     SDL_DestroyWindow(win)
     SDL_Quit()
     raise newException(IOError, "SDL_CreateRenderer failed: " & $SDL_GetError())
-  SDL_StartTextInput()  # otherwise SDL_TEXTINPUT is never sent
+  # Text input is NOT started here. Callers enable it via the facade's
+  # startTextInput() when a text field gains focus (on Android/Termux this
+  # activates the on-screen keyboard), and stopTextInput() to hide it again.
   (win, ren)
 
 proc sdl2Shutdown*() =

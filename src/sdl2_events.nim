@@ -6,6 +6,91 @@
 
 import ./sdl2
 
+when defined(emscripten):
+  # ---- mobile on-screen keyboard bridge (WASM) ------------------------------
+  # Emscripten's SDL2 has no SDL_StartTextInput/SDL_StopTextInput, so we own a
+  # hidden <input> and expose a generic text-input-region API. The app declares
+  # its text-field rects via setTextInputRegions(); on touch we hit-test those
+  # rects synchronously (inside the gesture) and focus/blur the input, and the
+  # typed text is forwarded back through pollEvent() as evTextInput.
+  {.passL: "-sEXPORTED_FUNCTIONS=_main,_nim_gfx_js_input_text,_nim_gfx_hit_text_region".}
+
+  var
+    gTextRegions: seq[(float, float, float, float)] = @[]
+    gTextQueue: seq[string] = @[]
+
+  proc nim_gfx_js_input_text(text: cstring) {.exportc.} =
+    if text != nil and text.len > 0:
+      gTextQueue.add($text)
+
+  proc nim_gfx_hit_text_region(x, y: cdouble): cint {.exportc.} =
+    for (rx, ry, rw, rh) in gTextRegions:
+      if x >= rx and x <= rx + rw and y >= ry and y <= ry + rh:
+        return 1
+    return 0
+
+  {.emit: """
+    #include <emscripten.h>
+    EM_JS(void, nim_gfx_init_keyboard, (), {
+      var canvas = Module.canvas || document.querySelector('canvas');
+      if (!canvas || document.getElementById('keyboard-input')) return;
+      var input = document.createElement('input');
+      input.id = 'keyboard-input';
+      input.type = 'text';
+      input.setAttribute('autocomplete', 'off');
+      input.setAttribute('autocorrect', 'off');
+      input.setAttribute('autocapitalize', 'off');
+      input.setAttribute('spellcheck', 'false');
+      input.setAttribute('aria-hidden', 'true');
+      input.style.position = 'fixed';
+      input.style.left = '-9999px';
+      input.style.top = '0';
+      input.style.width = '2px';
+      input.style.height = '2px';
+      input.style.opacity = '0';
+      input.style.fontSize = '16px';
+      document.body.appendChild(input);
+
+      canvas.addEventListener('touchstart', function(e) {
+        var t = e.touches[0];
+        if (!t) return;
+        var rect = canvas.getBoundingClientRect();
+        var x = (t.clientX - rect.left) * (canvas.width / rect.width);
+        var y = (t.clientY - rect.top) * (canvas.height / rect.height);
+        if (Module._nim_gfx_hit_text_region(x, y)) {
+          input.focus({preventScroll: true});
+        } else {
+          input.blur();
+        }
+      }, {passive: true});
+
+      input.addEventListener('input', function() {
+        var text = input.value;
+        input.value = '';
+        if (text.length > 0) {
+          var bytes = new TextEncoder().encode(text);
+          var p = _malloc(bytes.length + 1);
+          HEAPU8.set(bytes, p);
+          HEAPU8[p + bytes.length] = 0;
+          Module._nim_gfx_js_input_text(p);
+          _free(p);
+        }
+      });
+    });
+    EM_JS(void, nim_gfx_focus_keyboard, (), {
+      var el = document.getElementById('keyboard-input');
+      if (el) el.focus({preventScroll: true});
+    });
+    EM_JS(void, nim_gfx_blur_keyboard, (), {
+      var el = document.getElementById('keyboard-input');
+      if (el) el.blur();
+    });
+  """.}
+
+  proc nim_gfx_init_keyboard() {.importc: "nim_gfx_init_keyboard", cdecl.}
+  proc nim_gfx_focus_keyboard() {.importc: "nim_gfx_focus_keyboard", cdecl.}
+  proc nim_gfx_blur_keyboard() {.importc: "nim_gfx_blur_keyboard", cdecl.}
+
 proc toKey(raw: uint32): Key =
   case raw
   of SDLK_BACKSPACE: return keyBackspace
@@ -35,6 +120,11 @@ proc toButton(b: uint8): Button =
   else:                 return btnNone
 
 proc pollEvent*(): Option[Event] =
+  when defined(emscripten):
+    if gTextQueue.len > 0:
+      let t = gTextQueue[0]
+      gTextQueue.delete(0)
+      return some(Event(kind: evTextInput, text: t))
   while true:
     var e: SDL_Event
     if SDL_PollEvent(addr e) == 0:

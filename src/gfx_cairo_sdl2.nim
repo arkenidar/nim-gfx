@@ -57,6 +57,8 @@ proc openWindow*(title: string; w, h: int): (Window, Renderer) =
   obj.width = w
   obj.height = h
   gWinW = w; gWinH = h
+  when defined(emscripten):
+    nim_gfx_init_keyboard()
   (cast[Window](win), cast[Renderer](obj))
 
 proc close*(w: Window; r: Renderer) =
@@ -71,6 +73,27 @@ proc close*(w: Window; r: Renderer) =
 
 proc shutdown*() =
   sdl2Shutdown()
+
+proc setTextInputRegions*(regions: openArray[(float, float, float, float)]) =
+  ## Declare the text-input regions (the rects of the app's text fields, in
+  ## logical coordinates). On WASM this lets the backend open the on-screen
+  ## keyboard only when a tap lands inside one. No-op on other targets.
+  when defined(emscripten):
+    gTextRegions = @regions
+
+proc startTextInput*() =
+  ## Enable text input. On Android/Termux this shows the on-screen keyboard.
+  ## On WASM the keyboard is opened by the synchronous touch handler in the JS
+  ## shim (see sdl2_events.nim), so this is a no-op there.
+  when not defined(emscripten):
+    SDL_StartTextInput()
+
+proc stopTextInput*() =
+  ## Disable text input — hides the on-screen keyboard.
+  when defined(emscripten):
+    nim_gfx_blur_keyboard()
+  else:
+    SDL_StopTextInput()
 
 proc setSource(r: Renderer; c: Color) =
   cairo_set_source_rgba(toR(r).cr,
