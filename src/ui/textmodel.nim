@@ -86,3 +86,9 @@ proc deleteForward*(m: var TextModel) =
     let n = nextGraphemeBoundary(m.text, m.cursor)
     m.text = m.text[0 ..< m.cursor] & m.text[n ..< m.text.len]
   m.anchor = m.cursor
+
+proc clear*(m: var TextModel) =
+  ## Remove all text and reset cursor/selection (keeps maxLen/uppercase).
+  m.text.setLen(0)
+  m.cursor = 0
+  m.anchor = 0

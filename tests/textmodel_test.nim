@@ -83,4 +83,13 @@ m.insert("\u{1F468}\u{200D}\u{1F469}")
 m.moveLeft()
 doAssert m.cursor == 0, "zwj moveLeft (skips the whole sequence)"
 
+# clear() resets text + cursor + selection but keeps maxLen/uppercase
+m = TextModel(maxLen: 5, uppercase: true)
+m.insert("abc")
+m.clear()
+doAssert m.text == "" and m.cursor == 0 and m.anchor == 0, "clear"
+doAssert m.maxLen == 5 and m.uppercase == true, "clear keeps transforms"
+m.insert("xy")
+doAssert m.text == "XY", "clear then insert still honors uppercase"
+
 echo "textmodel tests OK"
