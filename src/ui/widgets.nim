@@ -140,6 +140,10 @@ proc handleKey*(f: var TextField; k: Key) =
     if f.onSubmit != nil: f.onSubmit()
   else: discard
 
+proc clear*(f: var TextField) =
+  ## Clear the field's text and reset cursor/selection.
+  f.model.clear()
+
 proc draw*(th: Theme; f: TextField; ren: Renderer) =
   let r = f.node.rect
   fillBordered(ren, r, (if f.focused: th.accent else: th.fieldBorder), th.fieldBg, 2.0)
