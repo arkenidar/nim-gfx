@@ -1,10 +1,12 @@
 # ui/textmodel.nim — pure text-editing model (buffer + cursor + selection).
 #
-# No gfx/OSK/rendering deps: a byte-indexed cursor with UTF-8-aware movement,
-# selection (anchor + cursor), insert/delete, and maxLen/uppercase transforms.
-# The TextField widget wraps this; tests exercise it headlessly.
+# No gfx/OSK/rendering deps: a byte-indexed cursor with grapheme-cluster-aware
+# movement (UAX #29, see ui/grapheme), selection (anchor + cursor), insert/delete,
+# and maxLen/uppercase transforms. The TextField widget wraps this; tests
+# exercise it headlessly.
 
 import std/strutils
+import ./grapheme
 
 type
   TextModel* = object
@@ -30,27 +32,14 @@ proc selectAll*(m: var TextModel) =
   m.anchor = 0
   m.cursor = m.text.len
 
-# --- UTF-8 boundary helpers --------------------------------------------------
-
-proc isContinuation(b: char): bool {.inline.} =
-  (uint8(b) and 0xC0'u8) == 0x80'u8
-
-proc prevBoundary(s: string; i: int): int =
-  result = i - 1
-  while result > 0 and isContinuation(s[result]):
-    dec result
-
-proc nextBoundary(s: string; i: int): int =
-  result = i + 1
-  while result < s.len and isContinuation(s[result]):
-    inc result
-
 proc moveLeft*(m: var TextModel) =
-  m.cursor = if m.hasSelection: m.selectionStart else: prevBoundary(m.text, m.cursor)
+  m.cursor = if m.hasSelection: m.selectionStart
+             else: prevGraphemeBoundary(m.text, m.cursor)
   m.anchor = m.cursor
 
 proc moveRight*(m: var TextModel) =
-  m.cursor = if m.hasSelection: m.selectionEnd else: nextBoundary(m.text, m.cursor)
+  m.cursor = if m.hasSelection: m.selectionEnd
+             else: nextGraphemeBoundary(m.text, m.cursor)
   m.anchor = m.cursor
 
 proc moveHome*(m: var TextModel) =
@@ -82,7 +71,7 @@ proc deleteBackward*(m: var TextModel) =
     m.text = m.text[0 ..< a] & m.text[b ..< m.text.len]
     m.cursor = a
   elif m.cursor > 0:
-    let p = prevBoundary(m.text, m.cursor)
+    let p = prevGraphemeBoundary(m.text, m.cursor)
     m.text = m.text[0 ..< p] & m.text[m.cursor ..< m.text.len]
     m.cursor = p
   m.anchor = m.cursor
@@ -94,6 +83,6 @@ proc deleteForward*(m: var TextModel) =
     m.text = m.text[0 ..< a] & m.text[b ..< m.text.len]
     m.cursor = a
   elif m.cursor < m.text.len:
-    let n = nextBoundary(m.text, m.cursor)
+    let n = nextGraphemeBoundary(m.text, m.cursor)
     m.text = m.text[0 ..< m.cursor] & m.text[n ..< m.text.len]
   m.anchor = m.cursor

@@ -57,4 +57,30 @@ m.selectAll()
 m.deleteForward()
 doAssert m.text == "" and m.cursor == 0, "selectAll deleteForward"
 
+# grapheme-cluster-aware movement (UAX #29)
+
+# combining mark: "e" + U+0301 = one grapheme (3 bytes)
+m = TextModel()
+m.insert("e\u{301}")
+doAssert m.text.len == 3, "combining byte len"
+m.moveLeft()
+doAssert m.cursor == 0, "combining moveLeft (skips both code points)"
+m.moveRight()
+doAssert m.cursor == 3, "combining moveRight"
+m.deleteBackward()
+doAssert m.text == "" and m.cursor == 0, "combining deleteBackward deletes one grapheme"
+
+# regional-indicator pair (flag) = one grapheme
+m = TextModel()
+m.insert("\u{1F1FA}\u{1F1F8}")
+doAssert m.text.len == 8, "flag byte len"
+m.moveLeft()
+doAssert m.cursor == 0, "flag moveLeft (skips both RIs)"
+
+# ZWJ emoji sequence = one grapheme
+m = TextModel()
+m.insert("\u{1F468}\u{200D}\u{1F469}")
+m.moveLeft()
+doAssert m.cursor == 0, "zwj moveLeft (skips the whole sequence)"
+
 echo "textmodel tests OK"
