@@ -15,6 +15,8 @@ import std/strutils
 import gfx
 import ui/events
 import ui/layout
+import ui/grapheme
+import ui/textmodel
 
 type
   Theme* = object
@@ -37,12 +39,14 @@ type
 
   TextField* = object
     node*: Node
-    text*: string
+    model*: TextModel        # buffer + cursor + selection (grapheme-aware)
     placeholder*: string
-    maxLen*: int
-    uppercase*: bool
-    focused*: bool
     fontPx*: float
+    focused*: bool
+    masked*: bool            # render ••• (password)
+    numeric*: bool           # filter to digits
+    validate*: proc(s: string): bool   # nil = accept
+    linesCount*: int         # 1 = text-input, >1 = text-area (multi-line deferred)
     onSubmit*: proc()
 
   Label* = object
@@ -102,37 +106,61 @@ proc draw*(th: Theme; b: PushButton; ren: Renderer) =
 
 # --- TextField ----------------------------------------------------------------
 
+proc focus*(f: var TextField) =
+  ## Focus the field: enable text input (opens the OSK on mobile).
+  f.focused = true
+  startTextInput()
+
+proc blur*(f: var TextField) =
+  ## Unfocus: disable text input (closes the OSK on mobile).
+  f.focused = false
+  stopTextInput()
+
+proc rect*(f: TextField): Rect = f.node.rect
+
+proc filterDigits(s: string): string =
+  for c in s:
+    if c in {'0'..'9'}: result.add(c)
+
+proc handleText*(f: var TextField; t: string) =
+  ## Insert typed text at the cursor (numeric filter + model maxLen/uppercase).
+  var s = t
+  if f.numeric: s = filterDigits(s)
+  f.model.insert(s)
+
+proc handleKey*(f: var TextField; k: Key) =
+  case k
+  of keyBackspace: f.model.deleteBackward()
+  of keyDelete:    f.model.deleteForward()
+  of keyLeft:      f.model.moveLeft()
+  of keyRight:     f.model.moveRight()
+  of keyHome:      f.model.moveHome()
+  of keyEnd:       f.model.moveEnd()
+  of keyEnter:
+    if f.onSubmit != nil: f.onSubmit()
+  else: discard
+
 proc draw*(th: Theme; f: TextField; ren: Renderer) =
   let r = f.node.rect
   fillBordered(ren, r, (if f.focused: th.accent else: th.fieldBorder), th.fieldBg, 2.0)
   setClipRect(ren, r.x + 6.0, r.y, r.w - 12.0, r.h)
-  if f.text.len > 0:
-    drawText(ren, r.x + 10.0, r.y + (r.h - f.fontPx) / 2.0, f.text, th.textDark, f.fontPx)
+  if f.model.text.len > 0:
+    var display = f.model.text
+    var cursorX: float
+    if f.masked:
+      let n = graphemeBreaks(f.model.text).len - 1
+      display = repeat("•", max(n, 1))
+      cursorX = textW(ren, display, f.fontPx)
+    else:
+      cursorX = textW(ren, f.model.text[0 ..< f.model.cursor], f.fontPx)
+    drawText(ren, r.x + 10.0, r.y + (r.h - f.fontPx) / 2.0, display, th.textDark, f.fontPx)
     if f.focused and (ticks() div 400) mod 2 == 0:
-      let tw = textW(ren, f.text, f.fontPx)
-      drawText(ren, r.x + 10.0 + tw + 1.0, r.y + (r.h - f.fontPx) / 2.0, "|",
+      drawText(ren, r.x + 10.0 + cursorX + 1.0, r.y + (r.h - f.fontPx) / 2.0, "|",
                th.textDark, f.fontPx)
   else:
     drawText(ren, r.x + 10.0, r.y + (r.h - f.fontPx) / 2.0, f.placeholder,
              th.muted, f.fontPx)
   resetClip(ren)
-
-proc insert*(f: var TextField; t: string) =
-  ## Append text to a field, honouring maxLen and uppercase.
-  if t.len == 0: return
-  if f.maxLen > 0 and f.text.len >= f.maxLen: return
-  var s = if f.uppercase: t.toUpperAscii() else: t
-  if f.maxLen > 0 and f.text.len + s.len > f.maxLen:
-    s.setLen(f.maxLen - f.text.len)
-  f.text.add(s)
-
-proc deleteLast*(s: var string) =
-  ## Remove the last UTF-8 character (not just the last byte).
-  if s.len == 0: return
-  var i = s.len - 1
-  while i > 0 and (uint8(s[i]) and 0xC0'u8) == 0x80'u8:
-    dec i
-  s.setLen(i)
 
 # --- Label --------------------------------------------------------------------
 
