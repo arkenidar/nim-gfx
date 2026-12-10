@@ -76,6 +76,9 @@ It is prepended to the app's `.js` via Emscripten `--pre-js` (wired from
 - wires `Module.canvas` to the page's `<canvas>`,
 - sizes the canvas to the **safe area** (the screen minus the on-screen keyboard),
   so opening the OSK re-flows the layout instead of covering the bottom of the page,
+- reserves space for an optional bottom bar: give it `id="gfx-credit"` (e.g. an
+  "ingredients"/links footer) and the shell subtracts its height so it doesn't
+  cover bottom-docked widgets,
 - re-runs on keyboard `geometrychange` / `resize` / `orientationchange` /
   `visualViewport.resize`, dispatching a `resize` so SDL re-reads the canvas CSS size.
 

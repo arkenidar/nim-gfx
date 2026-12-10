@@ -46,12 +46,32 @@ function visibleHeight() {
   return vv ? vv.height : window.innerHeight;
 }
 
+// A bottom credit bar (e.g. app "ingredients" with links) overlays the canvas
+// bottom; reserve its space so it doesn't cover bottom-docked widgets. Apps opt
+// in by giving the bar id="gfx-credit". Defaults to 0 when absent.
+function creditHeight() {
+  var el = document.getElementById('gfx-credit');
+  return el ? el.offsetHeight : 0;
+}
+
+function keyboardHeight() {
+  if (usingVk && navigator.virtualKeyboard && navigator.virtualKeyboard.boundingRect) {
+    return navigator.virtualKeyboard.boundingRect.height;
+  }
+  return 0;
+}
+
 function nimGfxFit() {
   if (fitting) return;
   fitting = true;
   var vv = window.visualViewport;
   var w = vv ? vv.width : window.innerWidth;
   var h = visibleHeight();
+  // Reserve space for the credit bar unless the OSK is covering it (with
+  // overlaysContent the bar sits behind the keyboard, so don't double-subtract).
+  if (keyboardHeight() <= 0) {
+    h -= creditHeight();
+  }
   c.style.width = w + 'px';
   c.style.height = h + 'px';
   // Let SDL re-read the canvas CSS size and re-flow the layout (its resize
