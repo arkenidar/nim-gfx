@@ -13,8 +13,13 @@ not Emscripten ports; both use Meson). One-time result:
 
 ## Cross file
 
-`wasm/emscripten.cross` (binaries `emcc`/`em++`/`emar`/`emranlib`/`emstrip`,
-host `system=emscripten`, `cpu=wasm32`).
+`wasm/emscripten.cross` is **generated** from the template `wasm/emscripten.cross.in`
+(binaries `emcc`/`em++`/`emar`/`emranlib`/`emstrip`, host `system=emscripten`,
+`cpu=wasm32`). Generate it for your machine — the commands below install to
+`$HOME/wasm-deps/prefix`:
+
+    WASM_DEPS="${WASM_DEPS:-$HOME/wasm-deps/prefix}"
+    sed "s|@WASM_DEPS@|$WASM_DEPS|" wasm/emscripten.cross.in > wasm/emscripten.cross
 
 ## pixman 0.44.2
 
@@ -93,6 +98,12 @@ Add `-Dc_args=-DPIXMAN_NO_TLS=1` to the pixman build above (otherwise
       -Dspectre=disabled -Dsymbol-lookup=disabled -Dc_args=-DCAIRO_NO_MUTEX=1 \
       --prefix=$HOME/wasm-deps/prefix
     ninja -C build && ninja -C build install
+
+## App build (deps prefix)
+
+The Nim sources resolve the deps prefix at **compile time** (see
+`src/wasmdeps.nim`): default `$HOME/wasm-deps/prefix`, overridable via
+`WASM_DEPS=/custom/prefix`. No source edit is needed to build on a new machine.
 
 ### Text test link order
 `libcairo.a libpixman-1.a libfreetype.a libharfbuzz.a -lm -lc++` (harfbuzz has

@@ -55,7 +55,7 @@ proc hb_font_destroy*(font: ptr hb_font_t) {.importc, cdecl.}
 proc hb_buffer_destroy*(buf: ptr hb_buffer_t) {.importc, cdecl.}
 
 when defined(emscripten):
-  const wasmDeps = "/home/arkenidar/wasm-deps/prefix"  # see wasm/deps-build.md
-  {.passL: wasmDeps & "/lib/libharfbuzz.a -lc++".}
+  import ./wasmdeps
+  {.passL: wasmDepsPrefix & "/lib/libharfbuzz.a -lc++".}
 else:
   {.passL: "-lharfbuzz".}

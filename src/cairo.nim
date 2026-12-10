@@ -42,8 +42,8 @@ proc cairo_identity_matrix*(cr: ptr cairo_t) {.importc, cdecl.}
 proc cairo_surface_write_to_png*(surface: ptr cairo_surface_t; filename: cstring): cint {.importc, cdecl.}
 
 when defined(emscripten):
-  const wasmDeps = "/home/arkenidar/wasm-deps/prefix"  # see wasm/deps-build.md
-  {.passL: wasmDeps & "/lib/libcairo.a " & wasmDeps & "/lib/libpixman-1.a -lm".}
+  import ./wasmdeps
+  {.passL: wasmDepsPrefix & "/lib/libcairo.a " & wasmDepsPrefix & "/lib/libpixman-1.a -lm".}
 else:
   {.passL: "-lcairo".}
 

@@ -1,4 +1,6 @@
 # wasm/text_test.nim — Milestone D: HarfBuzz shape + Cairo/FreeType raster in WASM.
+import wasmdeps
+
 type
   cairo_surface_t = object
   cairo_t = object
@@ -43,8 +45,7 @@ proc cairo_set_font_size(cr: ptr cairo_t; size: cdouble) {.importc, cdecl.}
 proc cairo_show_glyphs(cr: ptr cairo_t; glyphs: ptr cairo_glyph_t; num: cint) {.importc, cdecl.}
 proc cairo_image_surface_get_data(surface: ptr cairo_surface_t): ptr UncheckedArray[uint32] {.importc, cdecl.}
 
-const P = "/home/arkenidar/wasm-deps/prefix"
-{.passL: P & "/lib/libcairo.a " & P & "/lib/libpixman-1.a " & P & "/lib/libfreetype.a " & P & "/lib/libharfbuzz.a -lm -lc++".}
+{.passL: wasmDepsPrefix & "/lib/libcairo.a " & wasmDepsPrefix & "/lib/libpixman-1.a " & wasmDepsPrefix & "/lib/libfreetype.a " & wasmDepsPrefix & "/lib/libharfbuzz.a -lm -lc++".}
 {.passL: "--embed-file=wasm/DejaVuSans.ttf".}
 
 const FONT = "/wasm/DejaVuSans.ttf"

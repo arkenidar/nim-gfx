@@ -1,4 +1,6 @@
 # wasm/cairo_test.nim — Milestone C: Cairo shapes in WASM (image surface, node).
+import wasmdeps
+
 type
   cairo_surface_t = object
   cairo_t = object
@@ -16,8 +18,7 @@ proc cairo_image_surface_get_data(surface: ptr cairo_surface_t): ptr UncheckedAr
 proc cairo_destroy(cr: ptr cairo_t) {.importc, cdecl.}
 proc cairo_surface_destroy(surface: ptr cairo_surface_t) {.importc, cdecl.}
 
-const D = "/home/arkenidar/wasm-deps/cairo-1.18.6/build"
-{.passL: D & "/src/libcairo.a " & D & "/subprojects/pixman-0.44.2/pixman/libpixman-1.a -lm".}
+{.passL: wasmDepsPrefix & "/lib/libcairo.a " & wasmDepsPrefix & "/lib/libpixman-1.a -lm".}
 
 proc main() =
   let surf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 320, 240)
