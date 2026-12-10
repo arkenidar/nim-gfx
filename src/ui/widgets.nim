@@ -144,23 +144,25 @@ proc draw*(th: Theme; f: TextField; ren: Renderer) =
   let r = f.node.rect
   fillBordered(ren, r, (if f.focused: th.accent else: th.fieldBorder), th.fieldBg, 2.0)
   setClipRect(ren, r.x + 6.0, r.y, r.w - 12.0, r.h)
-  if f.model.text.len > 0:
-    var display = f.model.text
-    var cursorX: float
-    if f.masked:
-      let n = graphemeBreaks(f.model.text).len - 1
-      display = repeat("•", max(n, 1))
-      cursorX = textW(ren, display, f.fontPx)
+  try:
+    if f.model.text.len > 0:
+      var display = f.model.text
+      var cursorX: float
+      if f.masked:
+        let n = graphemeBreaks(f.model.text).len - 1
+        display = repeat("•", max(n, 1))
+        cursorX = textW(ren, display, f.fontPx)
+      else:
+        cursorX = textW(ren, f.model.text[0 ..< f.model.cursor], f.fontPx)
+      drawText(ren, r.x + 10.0, r.y + (r.h - f.fontPx) / 2.0, display, th.textDark, f.fontPx)
+      if f.focused and (ticks() div 400) mod 2 == 0:
+        drawText(ren, r.x + 10.0 + cursorX + 1.0, r.y + (r.h - f.fontPx) / 2.0, "|",
+                 th.textDark, f.fontPx)
     else:
-      cursorX = textW(ren, f.model.text[0 ..< f.model.cursor], f.fontPx)
-    drawText(ren, r.x + 10.0, r.y + (r.h - f.fontPx) / 2.0, display, th.textDark, f.fontPx)
-    if f.focused and (ticks() div 400) mod 2 == 0:
-      drawText(ren, r.x + 10.0 + cursorX + 1.0, r.y + (r.h - f.fontPx) / 2.0, "|",
-               th.textDark, f.fontPx)
-  else:
-    drawText(ren, r.x + 10.0, r.y + (r.h - f.fontPx) / 2.0, f.placeholder,
-             th.muted, f.fontPx)
-  resetClip(ren)
+      drawText(ren, r.x + 10.0, r.y + (r.h - f.fontPx) / 2.0, f.placeholder,
+               th.muted, f.fontPx)
+  finally:
+    resetClip(ren)   # never leak the field's clip into subsequent frames
 
 # --- Label --------------------------------------------------------------------
 

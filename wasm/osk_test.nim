@@ -108,6 +108,7 @@ proc render() {.cdecl.} =
     drawText(gRen, 8, y, "native build (no browser metrics)", rgb(255, 215, 110), 12)
   y += 20
   drawText(gRen, 8, y, "focus: " & (if gField.focused: "YES" else: "no") &
+    "   textlen=" & $gField.model.text.len &
     "   cursor=" & $gField.model.cursor &
     "   (tap the field below — opens the OSK)", rgb(140, 220, 140), 12)
 

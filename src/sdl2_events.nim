@@ -21,7 +21,7 @@ when defined(emscripten):
   # its text-field rects via setTextInputRegions(); on touch we hit-test those
   # rects synchronously (inside the gesture) and focus/blur the input, and the
   # typed text is forwarded back through pollEvent() as evTextInput.
-  {.passL: "-sEXPORTED_FUNCTIONS=_main,_nim_gfx_js_input_text,_nim_gfx_hit_text_region".}
+  {.passL: "-sEXPORTED_FUNCTIONS=_main,_nim_gfx_js_input_text,_nim_gfx_hit_text_region,_malloc,_free".}
 
   var
     gTextRegions: seq[(float, float, float, float)] = @[]
@@ -50,12 +50,17 @@ when defined(emscripten):
       input.setAttribute('autocapitalize', 'off');
       input.setAttribute('spellcheck', 'false');
       input.setAttribute('aria-hidden', 'true');
+      // Keep the input in-viewport (1px, invisible, non-interactive): some
+      // Android browsers/IMEs do not deliver `input` events to an element
+      // positioned off-screen (left:-9999px). opacity:0 + pointer-events:none
+      // keep it visually hidden and never intercepting taps.
       input.style.position = 'fixed';
-      input.style.left = '-9999px';
-      input.style.top = '0';
-      input.style.width = '2px';
-      input.style.height = '2px';
+      input.style.left = '0px';
+      input.style.top = '0px';
+      input.style.width = '1px';
+      input.style.height = '1px';
       input.style.opacity = '0';
+      input.style.pointerEvents = 'none';
       input.style.fontSize = '16px';
       document.body.appendChild(input);
 
@@ -74,14 +79,18 @@ when defined(emscripten):
 
       input.addEventListener('input', function() {
         var text = input.value;
-        input.value = '';
         if (text.length > 0) {
-          var bytes = new TextEncoder().encode(text);
-          var p = _malloc(bytes.length + 1);
-          HEAPU8.set(bytes, p);
-          HEAPU8[p + bytes.length] = 0;
-          Module._nim_gfx_js_input_text(p);
-          _free(p);
+          input.value = '';
+          try {
+            var bytes = new TextEncoder().encode(text);
+            var p = _malloc(bytes.length + 1);
+            HEAPU8.set(bytes, p);
+            HEAPU8[p + bytes.length] = 0;
+            Module._nim_gfx_js_input_text(p);
+            _free(p);
+          } catch (err) {
+            console.error('nim-gfx text forward failed:', err);
+          }
         }
       });
     });

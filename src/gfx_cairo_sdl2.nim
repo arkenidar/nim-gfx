@@ -105,6 +105,7 @@ proc clear*(r: Renderer; c: Color) =
   setSource(r, c)
   cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE)
   cairo_identity_matrix(cr)
+  cairo_reset_clip(cr)   # a leaked clip from a previous frame must not persist
   cairo_paint(cr)
   cairo_set_operator(cr, CAIRO_OPERATOR_OVER)
   if gLogW > 0.0 and gLogH > 0.0 and o.width > 0 and o.height > 0:
@@ -249,14 +250,26 @@ proc present*(r: Renderer) =
             SDL_WINDOWPOS_CENTERED)
   var ww, wh: cint
   SDL_GetWindowSize(cast[ptr SDL_Window](o.window), addr ww, addr wh)
+  # Guard against a zero/negative size (e.g. mid-OSK transition): a 0-size
+  # cairo surface would be nil and every subsequent call would crash.
+  if ww <= 0 or wh <= 0: return
   if int(ww) != o.width or int(wh) != o.height:
+    # Recreate the framebuffer for the new size, but only swap in the new
+    # resources after all of them succeed (so we never leave a nil surface or
+    # texture behind if a mid-resize allocation fails).
+    let nt = SDL_CreateTexture(o.sdlRenderer, SDL_PIXELFORMAT_ARGB8888,
+      SDL_TEXTUREACCESS_STREAMING, ww, wh)
+    let ns = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, ww, wh)
+    if nt.isNil or ns.isNil:
+      if nt != nil: SDL_DestroyTexture(nt)
+      if ns != nil: cairo_surface_destroy(ns)
+      return  # keep the old frame; retry next present()
     if o.cr != nil: cairo_destroy(o.cr)
     if o.surface != nil: cairo_surface_destroy(o.surface)
     if o.texture != nil: SDL_DestroyTexture(o.texture)
-    o.texture = SDL_CreateTexture(o.sdlRenderer, SDL_PIXELFORMAT_ARGB8888,
-      SDL_TEXTUREACCESS_STREAMING, ww, wh)
-    o.surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, ww, wh)
-    o.cr = cairo_create(o.surface)
+    o.texture = nt
+    o.surface = ns
+    o.cr = cairo_create(ns)
     o.width = int(ww); o.height = int(wh)
     gWinW = int(ww); gWinH = int(wh)
   cairo_surface_flush(o.surface)

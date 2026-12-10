@@ -3,6 +3,7 @@ wasm/*.js
 wasm/*.wasm
 wasm/*.ttf
 wasm/*.data
+wasm/nimcache/
 examples/hello
 examples/textdemo
 examples/layoutdemo
