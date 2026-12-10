@@ -18,6 +18,10 @@ echo "== layout (pure geometry) =="
 nim c --hints:off tests/layout_test.nim
 ./tests/layout_test
 
+echo "== textmodel (pure editing) =="
+nim c --hints:off tests/textmodel_test.nim
+./tests/textmodel_test
+
 echo "== text render regression =="
 OUT="${TMPDIR:-/tmp}/nim-gfx-text_render.png"
 nim c --hints:off tests/text_render.nim

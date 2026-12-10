@@ -8,6 +8,7 @@ examples/textdemo
 examples/layoutdemo
 tests/text_render
 tests/layout_test
+tests/textmodel_test
 wasm/*.png
 # generated from emscripten.cross.in (see deps-build.md)
 wasm/emscripten.cross
