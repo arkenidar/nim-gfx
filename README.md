@@ -57,7 +57,7 @@ Nim -> nim c -> C -> Emscripten -> WASM -> <canvas>
 
 **6. Recorded it all** — time-capsule postscript (`ui-canvas-html-sdl` `d429782`).
 
-### Live
+### Live (maintainer's deployment)
 
 - https://arkenidar.com/web/wasm/ — hub
 - https://arkenidar.com/web/wasm/gfx/ — shapes + text demo

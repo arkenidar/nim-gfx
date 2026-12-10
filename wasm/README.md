@@ -55,6 +55,9 @@ Nim 2.x removed `--os:emscripten`; the working invocation is:
   undefined `emulatedThreadVars` const on this path (Nim 2.4.2).
 - `-d:emscripten` activates the `emcc` toolchain (`config/nim.cfg` `@if emscripten`).
 
+See **NIM-BUGS.md** for the full list of wasm-target compiler/backend bugs and
+their workarounds (parseJson crash, exception-free JSON, threads:off, etc.).
+
 SDL2 comes from Emscripten's port, not `-lSDL2`:
 
     {.passC: "-sUSE_SDL=2".}
